@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { useEffect } from 'react'
 import Navbar from '@/components/layout/Navbar'
 import Landing from '@/pages/Landing'
-import ChatPage from '@/pages/Chat'
+
 import WorkoutPage from '@/pages/Workout'
 import DietPage from '@/pages/Diet'
 import BMIPage from '@/pages/BMI'
@@ -13,6 +13,7 @@ import WaterPage from '@/pages/Water'
 import HabitsPage from '@/pages/Habits'
 import { useTheme } from '@/hooks/useLocalStorage'
 
+const ChatPage = lazy(() => import('@/pages/Chat'))
 const ProgressPage = lazy(() => import('@/pages/Progress'))
 
 function AppShell() {
@@ -30,7 +31,7 @@ function AppShell() {
       <main className="pt-16">
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/chat" element={<Suspense fallback={<p className="p-8">Loading coach…</p>}><ChatPage /></Suspense>} />
           <Route path="/workout" element={<WorkoutPage />} />
           <Route path="/diet" element={<DietPage />} />
           <Route path="/bmi" element={<BMIPage />} />

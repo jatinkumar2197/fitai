@@ -32,9 +32,9 @@ async function apiRequest<T>(endpoint: string, body: object): Promise<T> {
   }
 }
 
-async function requireGemini() {
+async function requireGemini(signal?: AbortSignal) {
   const response = await fetch(API_URL + '/health', {
-    signal: AbortSignal.timeout(60000), cache: 'no-store'
+    signal: signal ?? AbortSignal.timeout(60000), cache: 'no-store'
   })
   if (!response.ok) throw new Error('FitAI is temporarily unavailable.')
   const health = await response.json()
@@ -65,9 +65,40 @@ async function generate(form: MealForm | WorkoutForm) {
 }
 
 export const api = {
-  chat: async (message: string, history: object[], userProfile?: object) => {
-    await requireGemini()
-    return apiRequest<{ response: string }>('/api/chat', { message, history, user_profile: userProfile })
+  async chat(body: object, signal: AbortSignal, append: (text: string) => void) {
+    await requireGemini(signal)
+    const response = await fetch(API_URL + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, stream: true }), signal
+    })
+    if (!response.ok || !response.body) throw new Error('Chat unavailable')
+    // Older backend revisions may finish serving a request during a rollout.
+    if (response.headers.get('content-type')?.includes('application/json')) {
+      const data = await response.json()
+      if (!data.response?.trim()) throw new Error('No reply')
+      append(data.response)
+      return
+    }
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buffer = ''
+    try {
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) throw new Error('Incomplete reply')
+        buffer += value
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+        for (const line of lines) {
+          if (!line) continue
+          const event = JSON.parse(line)
+          if (event.error) throw new Error(event.error)
+          if (event.text) append(event.text)
+          if (event.done) return
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => {})
+    }
   },
 
   generate,

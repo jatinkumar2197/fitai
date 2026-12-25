@@ -4,7 +4,7 @@ A full-stack AI-powered fitness web application built with React + FastAPI, powe
 
 ## Features
 
-- 🤖 **AI Fitness Coach** — Chat with Google Gemini-powered personal trainer
+- 🤖 **AI Fitness Coach** — Stream Gemini replies, choose the level of detail, and revisit previous chats
 - 💪 **Workout Generator** — Custom plans based on your goals & equipment
 - 🥗 **Diet Planner** — 7-day personalized meal plans with calorie targets
 - 📊 **BMI Calculator** — Body analysis with health recommendations
@@ -15,6 +15,10 @@ A full-stack AI-powered fitness web application built with React + FastAPI, powe
 - ✅ **Habit Tracker** — Build consistent fitness habits with streak tracking
 - 🌙 **Dark/Light Mode** — Toggle-able theme
 - 📱 **Responsive Design** — Works on all screen sizes
+
+## Coach conversations
+
+Chat text stays in this browser between visits. Use **Chat history** to switch or delete conversations. When you send a message, FitAI shares the question, up to 20 previous messages in that chat, and available fitness profile details with Gemini through the backend. An optional photo is resized in the browser and sent with that question. Photos are kept in memory only and must be reattached after reloading. Dictation and read-aloud depend on browser support.
 
 ## Tech Stack
 

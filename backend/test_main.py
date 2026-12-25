@@ -1,6 +1,6 @@
 import json
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 from fastapi.testclient import TestClient
@@ -116,3 +116,45 @@ class FitAITests(unittest.TestCase):
             self.assertEqual(result.status_code, 503)
             self.assertNotIn("private provider detail", result.text)
             self.assertEqual(client.post("/api/diet", json=diet).json()["source"], "sample")
+
+    @patch("main.GEMINI_API_KEY", "test")
+    @patch("httpx.AsyncClient")
+    def test_stream_with_context(self, factory):
+        upstream = MagicMock()
+        factory.return_value.__aenter__.return_value.stream = upstream
+        response = MagicMock()
+        upstream.return_value.__aenter__.return_value = response
+        async def lines():
+            yield ""
+            for part in [{"thought": True, "text": "hidden"}, {"text": "Try "}, {"text": "rowing."}]:
+                yield "data: " + json.dumps({"candidates": [{"content": {"parts": [part]}}]})
+            yield 'data: {"candidates":[{"finishReason":"STOP"}]}'
+        response.aiter_lines = lines
+        result = client.post("/api/chat", json={
+            "message": "What else?", "stream": True, "style": "quick",
+            "history": [{"role": "user", "content": "Cardio?"}, {"role": "assistant", "content": "Walk."}],
+            "image": "data:image/jpeg;base64,/9j/AA==",
+        })
+        self.assertEqual([json.loads(line) for line in result.text.splitlines()],
+                         [{"text": "Try "}, {"text": "rowing."}, {"done": True}])
+        sent = upstream.call_args.kwargs["json"]["contents"]
+        self.assertEqual([t["role"] for t in sent], ["user", "model", "user"])
+        self.assertEqual(sent[-1]["parts"][0]["inlineData"]["mimeType"], "image/jpeg")
+
+    @patch("main.GEMINI_API_KEY", "test")
+    @patch("httpx.AsyncClient")
+    def test_stream_interrupted(self, factory):
+        response = MagicMock()
+        stream = MagicMock()
+        stream.return_value.__aenter__.return_value = response
+        factory.return_value.__aenter__.return_value.stream = stream
+        async def lines():
+            yield 'data: {"candidates":[{"finishReason":"MAX_TOKENS"}]}'
+        response.aiter_lines = lines
+        result = client.post("/api/chat", json={"message": "Hi", "stream": True})
+        self.assertIn("error", result.json())
+
+    def test_chat_validation(self):
+        for invalid in [{"image": "invalid"}, {"image": "data:image/jpeg;base64,abc"},
+                        {"style": "other"}, {"history": [{"role": "system", "content": "hello"}]}]:
+            self.assertEqual(client.post("/api/chat", json={"message": "Hi", **invalid}).status_code, 422)
