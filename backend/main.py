@@ -1,12 +1,15 @@
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Optional, List
+import asyncio
+import logging
 import os
+import re
+from typing import Optional, List
+
 import httpx
 from dotenv import load_dotenv
-import asyncio
-from pydantic import Field
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
 if __package__:
     from .plans import MEALS, TRAINING, instructions, parse_days, sample_meals, sample_workout
 else:
@@ -14,7 +17,7 @@ else:
 
 load_dotenv()
 
-app = FastAPI(title="FitAI Backend", version="1.1.0")
+app = FastAPI(title="FitAI Backend", version="1.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,43 +27,70 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODEL = os.getenv("OPENROUTER_MODEL") or "openrouter/free"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
+if not re.fullmatch(r"gemini-[A-Za-z0-9._-]+", MODEL):
+    raise ValueError("GEMINI_MODEL must be a Gemini model ID without the models/ prefix")
+GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+logger = logging.getLogger(__name__)
 
 
 class AIUnavailable(Exception):
     pass
 
 
-async def call_ai(system_prompt: str, user_message: str, *, tokens=1800) -> str:
-    if not OPENROUTER_API_KEY:
+async def call_ai(system_prompt: str, user_message: str, *, tokens=1800, fields=None, days=None) -> str:
+    if not GEMINI_API_KEY:
         raise AIUnavailable
-    headers = {"Authorization": f"Bearer {OPENROUTER_API_KEY}", "X-Title": "FitAI"}
+    config = {"maxOutputTokens": tokens}
+    if fields:
+        # Allow an empty array when the requested restrictions cannot be satisfied.
+        config.update({
+            "responseMimeType": "application/json",
+            "responseJsonSchema": {
+                "type": "array",
+                "maxItems": days,
+                "items": {
+                    "type": "object",
+                    "properties": {field: {"type": "string"} for field in fields},
+                    "required": list(fields),
+                    "additionalProperties": False,
+                },
+            },
+        })
     body = {
-        "model": MODEL,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message},
-        ],
-        "max_tokens": tokens,
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": user_message}]}],
+        "generationConfig": config,
     }
     try:
         async with httpx.AsyncClient(timeout=40.0) as client:
-            result = await client.post(OPENROUTER_URL, headers=headers, json=body)
+            result = await client.post(GEMINI_URL, headers={"x-goog-api-key": GEMINI_API_KEY}, json=body)
             result.raise_for_status()
-            choice = result.json()["choices"][0]
-            content = choice["message"]["content"]
-            if choice.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
+            candidate = result.json()["candidates"][0]
+            if candidate.get("finishReason") != "STOP":
                 raise AIUnavailable
-            return content.strip()
+            content = "".join(
+                part["text"] for part in candidate["content"]["parts"]
+                if not part.get("thought") and isinstance(part.get("text"), str)
+            ).strip()
+            if not content:
+                raise AIUnavailable
+            return content
+    except httpx.HTTPStatusError as exc:
+        logger.warning("Gemini returned HTTP %d", exc.response.status_code)
+        raise AIUnavailable from exc
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+        logger.warning("Gemini request failed (%s)", type(exc).__name__)
         raise AIUnavailable from exc
 
 
 async def weekly_plan(prompt, profile, count, fields, sample):
     async def attempt():
-        raw = await call_ai(prompt + " " + instructions(count, fields), profile, tokens=5000)
+        raw = await call_ai(
+            prompt + " " + instructions(count, fields), profile,
+            tokens=5000, fields=fields, days=count,
+        )
         return parse_days(raw, count, fields)
 
     # Retry bad or incomplete output within one overall deadline.
@@ -115,7 +145,10 @@ def root():
 
 @app.get("/health")
 def health():
-    return {"status": "healthy", "version": app.version, "ai_configured": bool(OPENROUTER_API_KEY)}
+    return {
+        "status": "healthy", "version": app.version, "provider": "gemini",
+        "model": MODEL, "ai_configured": bool(GEMINI_API_KEY),
+    }
 
 
 @app.post("/api/chat")

@@ -1,4 +1,3 @@
-// Compatibility with FitAI 1.0 during a rolling or delayed backend deployment.
 import sampleMeals from './sampleMeals.json'
 
 type Body = { age: number; weight: number; height: number }
@@ -30,20 +29,6 @@ function formatDays(rows: string[][], fields: string[]) {
   return rows.map((row, i) => [
     '## Day ' + (i + 1), ...fields.map((key, j) => '- **' + key + '** — ' + row[j])
   ].join('\n')).join('\n\n')
-}
-
-export function parseCoach(text: string, count: number, fields: string[]) {
-  const rows: string[][] = []
-  for (const line of text.split('\n')) {
-    const cells = line.replace(/[*`]/g, '').trim().replace(/^[-•]\s*/, '').replace(/^\||\|$/g, '')
-      .split('|').map(c => c.trim())
-    if (!/^(?:day\s*)?\d+[.:]?$/i.test(cells[0])) continue
-    const day = Number(cells.shift()?.match(/\d+/)?.[0])
-    if (day !== rows.length + 1 || cells.length !== fields.length ||
-        cells.some(cell => !cell || /^(?:-|\.\.\.|n\/a|tbd|null)$/i.test(cell))) return ''
-    rows.push(cells)
-  }
-  return rows.length === count ? formatDays(rows, fields) : ''
 }
 
 export function exampleFor(form: MealForm | WorkoutForm) {

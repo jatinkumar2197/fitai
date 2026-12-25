@@ -9,7 +9,7 @@ import { Button } from '@/components/ui'
 import { getTodayQuote, EXERCISES_LIBRARY } from '@/lib/utils'
 
 const features = [
-  { icon: MessageSquare, title: 'AI Coach Chat', desc: 'Get personalized fitness advice powered by OpenRouter.', color: '#6C63FF' },
+  { icon: MessageSquare, title: 'AI Coach Chat', desc: 'Get personalized fitness advice powered by Gemini.', color: '#6C63FF' },
   { icon: Dumbbell, title: 'Workout Generator', desc: 'Custom workout plans based on your goals and equipment.', color: '#00FF87' },
   { icon: Utensils, title: 'Diet Planner', desc: '7-day personalized meal plans for student budgets.', color: '#FF6B6B' },
   { icon: Calculator, title: 'BMI Calculator', desc: 'Comprehensive body analysis with recommendations.', color: '#FFD93D' },
@@ -21,7 +21,7 @@ const features = [
 
 const stats = [
   { value: String(EXERCISES_LIBRARY.length), label: 'Exercise Library' },
-  { value: 'AI', label: 'Via OpenRouter' },
+  { value: 'AI', label: 'Via Gemini' },
   { value: '7-Day', label: 'Diet Plans' },
   { value: '100%', label: 'Free to Use' },
 ]
@@ -68,8 +68,7 @@ export default function Landing() {
             transition={{ delay: 0.2 }}
             className="text-lg text-gray-400 max-w-2xl mx-auto mb-10"
           >
-            FitAI combines the power of OpenRouter with science-backed fitness principles
-            to create workouts, diet plans, and coaching tailored specifically for students.
+            Build a weekly workout, plan meals on a student budget, and ask Gemini how to fit exercise into your schedule.
           </motion.p>
 
           <motion.div
@@ -253,7 +252,7 @@ export default function Landing() {
             <span className="font-display font-semibold text-sm neon-text">FitAI</span>
           </div>
           <p className="text-muted-foreground text-xs">
-            © {new Date().getFullYear()} FitAI — AI-powered fitness for students. Powered by OpenRouter.
+            © {new Date().getFullYear()} FitAI — AI-powered fitness for students. Powered by Gemini.
           </p>
         </div>
       </footer>

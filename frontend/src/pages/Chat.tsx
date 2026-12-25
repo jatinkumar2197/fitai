@@ -91,7 +91,8 @@ export default function ChatPage() {
       const errMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: 'AI Coach is unavailable right now. Please try again later.',
+        content: err instanceof Error && err.message.startsWith('Gemini is not configured')
+          ? err.message : 'AI Coach is unavailable right now. Please try again later.',
         timestamp: new Date(),
       }
       setMessages([...newMessages, errMsg])
@@ -112,7 +113,7 @@ export default function ChatPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="font-display font-bold text-2xl text-foreground">AI Fitness Coach</h1>
-          <p className="text-muted-foreground text-sm">Powered by OpenRouter</p>
+          <p className="text-muted-foreground text-sm">Google Gemini</p>
         </div>
         {messages.length > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setMessages([])}>

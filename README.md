@@ -1,10 +1,10 @@
 # FitAI – AI Gym Trainer for Students
 
-A full-stack AI-powered fitness web application built with React + FastAPI, powered by OpenRouter.
+A full-stack AI-powered fitness web application built with React + FastAPI, powered by Google Gemini.
 
 ## Features
 
-- 🤖 **AI Fitness Coach** — Chat with OpenRouter-powered personal trainer
+- 🤖 **AI Fitness Coach** — Chat with Google Gemini-powered personal trainer
 - 💪 **Workout Generator** — Custom plans based on your goals & equipment
 - 🥗 **Diet Planner** — 7-day personalized meal plans with calorie targets
 - 📊 **BMI Calculator** — Body analysis with health recommendations
@@ -20,7 +20,7 @@ A full-stack AI-powered fitness web application built with React + FastAPI, powe
 
 **Frontend:** React 18 + Vite + TypeScript + Tailwind CSS + Framer Motion + Recharts + React Router
 
-**Backend:** FastAPI (Python 3.12) + OpenRouter API
+**Backend:** FastAPI (Python 3.12) + Google Gemini API
 
 **Storage:** Browser localStorage. Export and import weigh-ins and completed workouts on the Progress page. File transfers are manual.
 
@@ -34,7 +34,7 @@ A full-stack AI-powered fitness web application built with React + FastAPI, powe
 
 - Node.js 18+
 - Python 3.12
-- OpenRouter API key from [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)
+- Google Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
 
 ### Backend Setup
 
@@ -44,7 +44,7 @@ python -m venv venv
 source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env
-# Edit .env and add your OPENROUTER_API_KEY
+# Edit .env and add your GEMINI_API_KEY
 uvicorn main:app --reload --port 8000
 ```
 
@@ -128,7 +128,8 @@ fitai/
 
 ### Backend (.env)
 ```
-OPENROUTER_API_KEY=your_key_here
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 ### Frontend (.env)
@@ -140,7 +141,7 @@ VITE_API_URL=http://localhost:8000
 
 ## Plan reliability
 
-The backend validates each day before returning AI output. The interface labels sample plans when the model is unavailable or output fails validation. Samples are generic and do not meet a personalized calorie target. A request with allergies, health conditions or unsupported restrictions fails clearly instead. AI Coach needs a working provider key.
+FitAI uses the Gemini Developer API directly from FastAPI. Keep the key in the backend environment only. The client checks for the Gemini provider before sending requests. The backend requests structured JSON for plans and validates each day before returning AI output. The interface labels sample plans when the model is unavailable or output fails validation. Samples are generic and do not meet a personalized calorie target. A request with allergies, health conditions or unsupported restrictions fails clearly instead. AI Coach needs a working provider key.
 
 Run backend tests with `cd backend` and `python -m unittest -v`. Run the frontend production check with `cd frontend`, `npm ci` and `npm run build`.
 

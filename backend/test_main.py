@@ -49,7 +49,7 @@ class FitAITests(unittest.TestCase):
             self.assertEqual(response["diet_plan"].count("## Day "), 7)
             self.assertEqual(response["nutrition_profile"]["target_calories"], 2575)
 
-    @patch("main.OPENROUTER_API_KEY", None)
+    @patch("main.GEMINI_API_KEY", None)
     def test_no_provider(self):
         for n in range(1, 8):
             plan = client.post("/api/workout", json={**workout, "available_days": n}).json()
@@ -63,11 +63,56 @@ class FitAITests(unittest.TestCase):
         ]:
             self.assertEqual(client.post("/api/" + endpoint, json=data).status_code, 503)
 
-    @patch("main.OPENROUTER_API_KEY", "test")
+    @patch("main.GEMINI_API_KEY", "fake-private-key")
     @patch("httpx.AsyncClient")
-    def test_provider(self, factory):
+    def test_gemini_chat(self, factory):
         mock = factory.return_value.__aenter__.return_value.post
-        for reason, text, status in [("length", "cut", 503), ("stop", "", 503), ("stop", "hello", 200)]:
-            mock.return_value = httpx.Response(200, request=httpx.Request("POST", main.OPENROUTER_URL),
-                json={"choices": [{"finish_reason": reason, "message": {"content": text}}]})
-            self.assertEqual(client.post("/api/chat", json={"message": "hello"}).status_code, status)
+        for reason, text, status in [
+            ("MAX_TOKENS", "cut", 503), ("SAFETY", "blocked", 503),
+            ("STOP", "", 503), ("STOP", "hello", 200),
+        ]:
+            mock.return_value = self.gemini_response(reason, text)
+            response = client.post("/api/chat", json={"message": "hello"})
+            self.assertEqual(response.status_code, status)
+        self.assertEqual(response.json()["response"], "hello")
+        url = mock.call_args.args[0]
+        self.assertEqual(url, f"https://generativelanguage.googleapis.com/v1beta/models/{main.MODEL}:generateContent")
+        self.assertEqual(mock.call_args.kwargs["headers"], {"x-goog-api-key": "fake-private-key"})
+        data = mock.call_args.kwargs["json"]
+        self.assertIn("hello", data["contents"][0]["parts"][0]["text"])
+        self.assertNotIn("responseJsonSchema", data["generationConfig"])
+        health = client.get("/health")
+        self.assertTrue(health.json()["ai_configured"])
+        self.assertEqual(health.json()["provider"], "gemini")
+        self.assertNotIn("fake-private-key", health.text)
+
+    @staticmethod
+    def gemini_response(reason, text):
+        parts = [{"thought": True, "text": "private"}, {"text": text}]
+        return httpx.Response(200, request=httpx.Request("POST", main.GEMINI_URL),
+            json={"candidates": [{"finishReason": reason, "content": {"parts": parts}}]})
+
+    @patch("main.GEMINI_API_KEY", "test")
+    @patch("httpx.AsyncClient")
+    def test_gemini_plans(self, factory):
+        mock = factory.return_value.__aenter__.return_value.post
+        for route, data, fields, count in [("diet", diet, MEALS, 7), ("workout", workout, TRAINING, 3)]:
+            mock.return_value = self.gemini_response("STOP", rows(fields, count))
+            result = client.post("/api/" + route, json=data).json()
+            self.assertEqual(result["source"], "ai")
+            config = mock.call_args.kwargs["json"]["generationConfig"]
+            self.assertEqual(config["responseMimeType"], "application/json")
+            self.assertEqual(config["responseJsonSchema"]["maxItems"], count)
+            self.assertEqual(config["responseJsonSchema"]["items"]["required"], list(fields))
+
+    @patch("main.GEMINI_API_KEY", "test")
+    @patch("httpx.AsyncClient")
+    def test_gemini_errors(self, factory):
+        mock = factory.return_value.__aenter__.return_value.post
+        for code in (200, 400, 403, 429, 503):
+            mock.return_value = httpx.Response(code, request=httpx.Request("POST", main.GEMINI_URL),
+                json={"error": "private provider detail"})
+            result = client.post("/api/chat", json={"message": "hello"})
+            self.assertEqual(result.status_code, 503)
+            self.assertNotIn("private provider detail", result.text)
+            self.assertEqual(client.post("/api/diet", json=diet).json()["source"], "sample")

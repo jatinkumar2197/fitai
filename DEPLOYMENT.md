@@ -4,8 +4,9 @@
 
 1. Connect the GitHub repository and choose the `backend` root directory.
 2. Use Python 3.12, build with `pip install -r requirements.txt` and start with `uvicorn main:app --host 0.0.0.0 --port $PORT`.
-3. In Environment, set `OPENROUTER_API_KEY` to a new key from [OpenRouter](https://openrouter.ai/settings/keys). Keep the key on the server. Revoke any previously exposed keys. The optional `OPENROUTER_MODEL` defaults to `openrouter/free`.
-4. Deploy and check `/health` for version 1.1.0. The `ai_configured` field checks key presence only. Confirm that chat replies and that both planners produce complete output with `source` set to `ai`.
+3. In [Google AI Studio](https://aistudio.google.com/apikey), create a key for your project. In the Render service, open **Environment → Edit** and add `GEMINI_API_KEY`. Paste the value without quotes. Keep the key on the server and out of Git and Vercel. The optional `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`.
+4. Choose **Save, rebuild, and deploy**. Verify that `/health` reports version `1.2.0`, provider `gemini` and `ai_configured` set to `true`. This only verifies key presence. Check AI Coach for a real reply and both planners for complete results.
+5. Revoke the previously exposed key with its original provider. Remove obsolete provider variables from Render when no longer needed.
 
 ## Vercel
 
@@ -21,4 +22,4 @@
 
 ## During backend upgrades
 
-The client checks `/health` before requesting a plan. When the original API reports only its healthy status, the client asks the same server's chat endpoint for one compact row per day without saving a chat message. It requires consecutive day numbers and four populated fields per row. Version 1.1.0 handles validation on the server instead. If a request fails, eligible forms show a labeled general sample. A sample is not evidence of a working AI provider.
+Before sending chat or planner details, the browser checks that the API reports Gemini and a configured key. During setup, eligible requests show labeled samples. Chat requires a working Gemini key. A sample does not confirm AI connectivity.
