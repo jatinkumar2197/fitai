@@ -1,23 +1,23 @@
 .coach, .coach-drawer {
   --panel: #fff;
-  --subtle: #f0f4f8;
-  --line: #dce2eb;
-  --quiet: #56647a;
-  --mint: #00795a;
-  --canvas: #f9fbfd;
-  --ink: #192438;
+  --subtle: #f5ede7;
+  --line: #e3d4c9;
+  --quiet: #715e51;
+  --copper: #924716;
+  --canvas: #fcf9f6;
+  --ink: #2a190f;
   --shadow: 0 10px 40px #3246930c;
   color: var(--ink);
   background: var(--canvas);
 }
 .dark .coach, .dark .coach-drawer {
-  --panel: #171d2b;
-  --subtle: #202839;
-  --line: #2a3346;
-  --quiet: #a4afc3;
-  --mint: #58f5bd;
-  --canvas: #090e19;
-  --ink: #eff4ff;
+  --panel: #251c17;
+  --subtle: #382a21;
+  --line: #4a372a;
+  --quiet: #c8b8aa;
+  --copper: #e8b48a;
+  --canvas: #140f0c;
+  --ink: #fff7ef;
   --shadow: 0 12px 44px #0309163b;
 }
 .coach {
@@ -29,8 +29,8 @@
   overflow: hidden;
 }
 .coach-home {
-  background-image: radial-gradient(ellipse at 43% 39%, #34edbe08, transparent 36%),
-                    radial-gradient(ellipse at 60% 41%, #8888ff0c, transparent 39%);
+  background-image: radial-gradient(ellipse at 43% 39%, #eb904208, transparent 36%),
+                    radial-gradient(ellipse at 60% 41%, #ffc9880c, transparent 39%);
 }
 .coach-bar, .coach-row, .coach-tools, .coach-ideas, .coach-actions, .coach-session, .coach-feedback,
 .coach-preview, .coach-new, .coach-style, .coach-session button, .coach-ideas button {
@@ -50,7 +50,7 @@
   flex-shrink: 0;
 }
 .coach button, .coach-drawer button {transition:background-color .17s, color .17s,border-color .17s}
-.coach :focus-visible, .coach-drawer :focus-visible {outline:2px solid var(--mint);outline-offset:2px}
+.coach :focus-visible, .coach-drawer :focus-visible {outline:2px solid var(--copper);outline-offset:2px}
 .coach-icon:hover, .coach-actions button:hover, .coach-style:hover, .coach-new:hover,
 .coach-ideas button:hover, .coach-session:hover {background:var(--subtle);color:var(--ink)}
 .coach-new, .coach-ideas button {
@@ -63,11 +63,11 @@
   justify-content:center;
 }
 .coach-new {background:var(--panel)}
-.coach-new svg {color:var(--mint)}
+.coach-new svg {color:var(--copper)}
 .coach-center {flex:1;overflow:auto;display:flex;padding:16px 18px 8vh}
 .coach-start, .coach-thread, .coach-input-wrap {width:100%;max-width:768px;margin-inline:auto}
 .coach-start {margin-block:auto}
-.coach-wave {display:block;width:min(510px,95%);margin:0 auto 6px;filter:drop-shadow(0 2px 16px #53dbff35)}
+.coach-wave {display:block;width:min(510px,95%);margin:0 auto 6px;filter:drop-shadow(0 2px 16px #ffbf8735)}
 .coach-start h2 {
   text-align:center;
   font-size:clamp(35px,4.2vw,56px);
@@ -78,12 +78,12 @@
   text-wrap:balance;
 }
 .coach-start h2 span {
-  background:linear-gradient(105deg,#008664 4%,#0877ac 45%,#7552c4 94%);
+  background:linear-gradient(105deg,#98551b 4%,#973f19 45%,#904548 94%);
   color:transparent;
   background-clip:text;
   -webkit-background-clip:text;
 }
-.dark .coach-start h2 span {background-image:linear-gradient(105deg,#53f2bb,#72d7ff 46%,#b093ff 95%)}
+.dark .coach-start h2 span {background-image:linear-gradient(105deg,#efaa66,#ffdbaf 46%,#f7a287 95%)}
 .coach-box {
   background:var(--panel);
   border:1px solid color-mix(in srgb,var(--line) 85%,var(--quiet));
@@ -92,7 +92,7 @@
   box-shadow:var(--shadow);
   transition:box-shadow .2s,border-color .2s;
 }
-.coach-box:focus-within {box-shadow:0 0 0 3px #51dfc213,var(--shadow);border-color:color-mix(in srgb,var(--mint) 52%,var(--line))}
+.coach-box:focus-within {box-shadow:0 0 0 3px #e8b48a13,var(--shadow);border-color:color-mix(in srgb,var(--copper) 52%,var(--line))}
 .coach-box textarea {
   display:block;
   min-height:42px;
@@ -109,15 +109,15 @@
 .coach-tools {gap:9px;margin-top:8px}
 .coach-style {position:relative;font-weight:500;font-size:13px;gap:8px;padding:8px 12px;border-radius:28px;color:var(--quiet);border:1px solid var(--line);text-transform:capitalize}
 .coach-style select {position:absolute;inset:0;width:100%;cursor:pointer;opacity:0}
-.coach-style:focus-within {outline:2px solid var(--mint)}
-.coach-send {background:#65f5be;color:#0a2e27;width:40px;height:40px}
-.coach-send:hover {background:#90ffd7}
+.coach-style:focus-within {outline:2px solid var(--copper)}
+.coach-send {background:#e8b48a;color:#2a1406;width:40px;height:40px}
+.coach-send:hover {background:#ffd1a8}
 .coach-send:disabled {background:var(--subtle);color:var(--quiet)}
 .coach-icon[aria-pressed=true] {background:#ed586124;color:#ec5f74}
 .coach-ideas {justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px}
 .coach-ideas button {padding:11px 15px;background:color-mix(in srgb, var(--panel) 60%, transparent)}
 .coach-ideas button:hover {border-color:var(--quiet);background:var(--subtle)}
-.coach-ideas svg {color:var(--mint)}
+.coach-ideas svg {color:var(--copper)}
 .coach-ideas button:nth-child(2) svg {color:#e39445}
 .coach-ideas button:nth-child(3) svg {color:#689fff}
 .coach-ideas button:nth-child(4) svg {color:#ab88f1}
@@ -140,19 +140,19 @@
 .coach-md ol {list-style:decimal}
 .coach-md :is(ul,ol) {padding-left:1.35em}
 .coach-md li {margin:.3em 0}
-.coach-md li::marker {color:var(--mint)}
+.coach-md li::marker {color:var(--copper)}
 .coach-md th,.coach-md td {padding:8px 12px;border:1px solid var(--line);text-align:left;min-width:6em}
 .coach-md table {width:100%;font-size:.92em}
 .coach-md th,.coach-md pre,.coach-md code {background:var(--subtle)}
 .coach-md pre {padding:14px;white-space:pre-wrap}
-.coach-md blockquote {border-left:3px solid var(--mint);padding-left:14px}
+.coach-md blockquote {border-left:3px solid var(--copper);padding-left:14px}
 .coach-actions {grid-column:2;margin-left:-9px}
 .coach-actions button {width:34px;height:34px}
 .coach-active > .coach-input-wrap {width:min(768px,100% - 32px);padding-top:10px}
 .coach-active .coach-box {padding-block:11px}
 .coach-active textarea {min-height:32px}
 .coach-feedback,.coach-preview,.coach [role=alert] {gap:10px;justify-content:center;font-size:13px;color:var(--quiet);margin-bottom:10px;text-align:center}
-.coach-feedback button {color:var(--mint);font-weight:600}
+.coach-feedback button {color:var(--copper);font-weight:600}
 .coach-preview {justify-content:flex-start;text-align:left}
 .coach-preview img {width:54px;height:54px;object-fit:cover;border-radius:12px}
 .coach-preview button {margin-left:auto;padding:8px}

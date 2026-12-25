@@ -150,16 +150,16 @@ export default function SchedulePage() {
               >
                 <div className={`rounded-2xl border p-4 ${
                   isToday
-                    ? 'border-[#00FF87]/40 bg-[#00FF87]/5'
+                    ? 'border-primary/40 bg-primary/5'
                     : 'border-border bg-card'
                 }`}>
                   <div className="flex items-center gap-3 mb-3">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${
-                      isToday ? 'bg-[#00FF87] text-gray-900' : 'bg-muted text-muted-foreground'
+                      isToday ? 'bg-primary text-gray-900' : 'bg-muted text-muted-foreground'
                     }`}>
                       {day.slice(0, 2)}
                     </div>
-                    <span className={`font-display font-semibold ${isToday ? 'text-[#00FF87]' : 'text-foreground'}`}>
+                    <span className={`font-display font-semibold ${isToday ? 'text-[#934920] dark:text-primary' : 'text-foreground'}`}>
                       {day} {isToday && <Badge variant="success" className="ml-2 text-xs">Today</Badge>}
                     </span>
                   </div>

@@ -1,116 +1,100 @@
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import * as Dialog from '@radix-ui/react-dialog'
 import {
-  Dumbbell, MessageSquare, Utensils, Calculator, Calendar,
-  BarChart3, BookOpen, Droplets, CheckSquare, Sun, Moon,
-  Menu, X, Zap
+  Dumbbell, Sparkles, Utensils, Calculator, Calendar, ChevronDown, ArrowUpRight,
+  BarChart3, BookOpen, Droplets, CheckSquare, Sun, Moon, Menu, X, Search,
 } from 'lucide-react'
 import { useTheme } from '@/hooks/useLocalStorage'
-import { cn } from '@/lib/utils'
+import './navigation.css'
 
-const navItems = [
-  { path: '/chat', label: 'AI Coach', icon: MessageSquare },
-  { path: '/workout', label: 'Workout', icon: Dumbbell },
-  { path: '/diet', label: 'Diet Plan', icon: Utensils },
-  { path: '/bmi', label: 'BMI', icon: Calculator },
-  { path: '/schedule', label: 'Schedule', icon: Calendar },
-  { path: '/progress', label: 'Progress', icon: BarChart3 },
-  { path: '/exercises', label: 'Exercises', icon: BookOpen },
-  { path: '/water', label: 'Water', icon: Droplets },
-  { path: '/habits', label: 'Habits', icon: CheckSquare },
+const groups = [
+  { title: 'Training', items: [
+    { path: '/workout', label: 'Workout planner', icon: Dumbbell },
+    { path: '/exercises', label: 'Exercise library', icon: BookOpen },
+    { path: '/schedule', label: 'Weekly schedule', icon: Calendar },
+  ] },
+  { title: 'Nutrition', items: [
+    { path: '/diet', label: 'Diet planner', icon: Utensils },
+    { path: '/water', label: 'Water tracker', icon: Droplets },
+  ] },
+  { title: 'Tracking', items: [
+    { path: '/progress', label: 'Progress', icon: BarChart3 },
+    { path: '/bmi', label: 'BMI calculator', icon: Calculator },
+    { path: '/habits', label: 'Daily habits', icon: CheckSquare },
+  ] },
 ]
+const tools = [...groups.flatMap(g => g.items), { path: '/chat', label: 'AI Coach', icon: Sparkles }]
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme()
-  const location = useLocation()
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const { pathname } = useLocation()
+  const home = pathname === '/'
+  const [open, setOpen] = useState('')
+  const [query, setQuery] = useState('')
+  const nav = useRef<HTMLElement>(null)
+  const matches = tools.filter(t => (t.label + ' ' + t.path).toLowerCase().includes(query.trim().toLowerCase()))
 
+  useEffect(() => {
+    function outside(e: PointerEvent) {
+      if (!nav.current?.contains(e.target as Node)) setOpen('')
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape' && open) {
+        nav.current?.querySelector<HTMLButtonElement>('button[aria-expanded=true]')?.focus()
+        setOpen('')
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+  useEffect(() => { setOpen('') }, [pathname])
+
+  function links(items: typeof tools) {
+    return items.map(({path, label, icon: Icon}) =>
+      <NavLink key={path} to={path} onClick={() => setOpen('')}><Icon size={17}/>{label}<ArrowUpRight size={15}/></NavLink>)
+  }
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 glass-dark border-b border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg gradient-primary flex items-center justify-center">
-              <Zap className="w-4 h-4 text-gray-900" />
-            </div>
-            <span className="font-display font-bold text-xl neon-text">FitAI</span>
-          </Link>
-
-          {/* Desktop Nav */}
-          <div className="hidden lg:flex items-center gap-1">
-            {navItems.map(({ path, label, icon: Icon }) => {
-              const active = location.pathname === path
-              return (
-                <Link
-                  key={path}
-                  to={path}
-                  className={cn(
-                    'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200',
-                    active
-                      ? 'bg-[#00FF87]/20 text-[#00FF87] neon-border border'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
-                  )}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {label}
-                </Link>
-              )
-            })}
-          </div>
-
-          {/* Right side */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-white/5 transition-colors text-muted-foreground hover:text-foreground"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <button
-              className="lg:hidden p-2 rounded-lg hover:bg-white/5 transition-colors"
-              onClick={() => setMobileOpen(!mobileOpen)}
-            >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
+    <nav ref={nav} aria-label="Main" className={'gym-nav' + (home ? ' tour-nav' : '')}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen('') }}>
+      <Link to="/" aria-label="FitAI home" className="gym-logo" onClick={() => window.scrollTo(0, 0)}>Fit<span>AI</span></Link>
+      <div className="gym-links">
+        <NavLink to="/" onClick={() => {setOpen(''); window.scrollTo(0, 0)}}>Home</NavLink>
+        {groups.map(({title, items}) => <div key={title} className="gym-group">
+          <button aria-expanded={open === title} className={items.some(i => i.path === pathname) ? 'active' : ''}
+            onClick={() => setOpen(open === title ? '' : title)}>{title} <ChevronDown size={14}/></button>
+          {open === title && <div className="gym-pop">{links(items)}</div>}
+        </div>)}
       </div>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="lg:hidden border-t border-white/10 bg-background/95 backdrop-blur-md"
-          >
-            <div className="px-4 py-3 grid grid-cols-3 gap-2">
-              {navItems.map(({ path, label, icon: Icon }) => {
-                const active = location.pathname === path
-                return (
-                  <Link
-                    key={path}
-                    to={path}
-                    onClick={() => setMobileOpen(false)}
-                    className={cn(
-                      'flex flex-col items-center gap-1 px-2 py-3 rounded-xl text-xs font-medium transition-all',
-                      active
-                        ? 'bg-[#00FF87]/15 text-[#00FF87]'
-                        : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
-                    )}
-                  >
-                    <Icon className="w-5 h-5" />
-                    {label}
-                  </Link>
-                )
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="gym-end">
+        {!home && <button aria-label={'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode'} onClick={toggleTheme}>
+          {theme === 'dark' ? <Sun size={19}/> : <Moon size={19}/>}
+        </button>}
+        <Dialog.Root onOpenChange={() => {setQuery(''); setOpen('')}}>
+          <Dialog.Trigger className="gym-search" aria-label="Search FitAI"><Search size={22}/></Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="gym-shade"/>
+            <Dialog.Content className="gym-pop gym-finder" aria-describedby={undefined}>
+              <Dialog.Title>Find a tool</Dialog.Title>
+              <Dialog.Close aria-label="Close search"><X size={20}/></Dialog.Close>
+              <input type="search" autoFocus aria-label="Search tools" placeholder="Search workouts, diet, progress…"
+                value={query} onChange={e => setQuery(e.target.value)}/>
+              {matches.map(({path, label, icon: Icon}) => <Dialog.Close asChild key={path}>
+                <Link to={path}><Icon size={17}/>{label}<ArrowUpRight size={15}/></Link>
+              </Dialog.Close>)}
+              {!matches.length && <p>No tools found. Try “workout” or “coach”.</p>}
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+        <Link className="gym-pill" to="/chat" onClick={() => setOpen('')}><Sparkles size={17}/> AI Coach</Link>
+        <button className="gym-menu" aria-expanded={open === 'menu'} aria-label="Menu"
+          onClick={() => setOpen(open === 'menu' ? '' : 'menu')}>{open === 'menu' ? <X/> : <Menu/>}</button>
+      </div>
+      {open === 'menu' && <div className="gym-pop gym-mobile">{links(tools.slice(0,-1))}</div>}
     </nav>
   )
 }

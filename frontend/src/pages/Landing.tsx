@@ -1,261 +1,171 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import {
-  Zap, MessageSquare, Dumbbell, Utensils, Calculator,
-  BarChart3, Droplets, CheckSquare, ArrowRight, Star,
-  TrendingUp, Shield, Clock
-} from 'lucide-react'
-import { Button } from '@/components/ui'
-import { getTodayQuote, EXERCISES_LIBRARY } from '@/lib/utils'
+import { ArrowDown, ArrowUp, ChevronRight, ChevronLeft } from 'lucide-react'
+import './tour.css'
 
-const features = [
-  { icon: MessageSquare, title: 'AI Coach Chat', desc: 'Get personalized fitness advice powered by Gemini.', color: '#6C63FF' },
-  { icon: Dumbbell, title: 'Workout Generator', desc: 'Custom workout plans based on your goals and equipment.', color: '#00FF87' },
-  { icon: Utensils, title: 'Diet Planner', desc: '7-day personalized meal plans for student budgets.', color: '#FF6B6B' },
-  { icon: Calculator, title: 'BMI Calculator', desc: 'Comprehensive body analysis with recommendations.', color: '#FFD93D' },
-  { icon: BarChart3, title: 'Progress Dashboard', desc: 'Track your fitness journey with beautiful charts.', color: '#4ECDC4' },
-  { icon: Droplets, title: 'Water Tracker', desc: 'Stay hydrated with daily water intake monitoring.', color: '#45B7D1' },
-  { icon: CheckSquare, title: 'Habit Tracker', desc: 'Build consistent fitness habits day by day.', color: '#96CEB4' },
-  { icon: TrendingUp, title: 'Workout Schedule', desc: 'Plan your week and log completed sessions.', color: '#FFEAA7' },
+// Stops in the supplied 9.8 second scroll timeline mapped to its 6.16 second film.
+const keys = [[0, 0], [4.3, 3.62], [6, 3.95], [7, 4.3], [7.6, 4.45], [8.6, 5.96], [9.8, 6.12]]
+const stops = [0, 4.95, 7.05, 8.6, 9.8]
+const cards = [
+  { title: 'Train', to: '/workout', label: 'Build a workout', detail: 'Pick your goal, equipment and training days.' },
+  { title: 'Fuel', to: '/diet', label: 'Plan my meals', detail: 'Create a week of meals around your preferences.' },
+  { title: 'Track', to: '/progress', label: 'See progress', detail: 'Review your sessions and weight over time.' },
 ]
-
-const stats = [
-  { value: String(EXERCISES_LIBRARY.length), label: 'Exercise Library' },
-  { value: 'AI', label: 'Via Gemini' },
-  { value: '7-Day', label: 'Diet Plans' },
-  { value: '100%', label: 'Free to Use' },
-]
+const ramp = (t: number, start: number, end: number) => Math.min(1,Math.max(0,(t-start)/(end-start)))
+function filmTime(t: number) {
+  for (let i=1; i<keys.length; i++) {
+    const [a, from] = keys[i-1], [b, to] = keys[i]
+    if (t <= b) return from + (to-from)*ramp(t,a,b)
+  }
+  return 6.12
+}
 
 export default function Landing() {
-  const quote = getTodayQuote()
+  const stage = useRef<HTMLDivElement>(null)
+  const [chapter, setChapter] = useState(0)
+  const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [failed, setFailed] = useState(false)
+
+  function go(index: number) {
+    const range = document.documentElement.scrollHeight - innerHeight
+    const progress = still ? index/(stops.length-1) : stops[index]/9.8
+    window.scrollTo({top: range * progress, behavior: still ? 'instant' : 'smooth'})
+  }
+
+  useLayoutEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setStill(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  useLayoutEffect(() => {
+    const el = stage.current!
+    const film = el.querySelector('video')
+    const [hero, brand, motto, wall, strength, plans, finish, coach, arrows] =
+      el.querySelectorAll<HTMLElement>('[data-scene]')
+    const tiles = plans.querySelectorAll<HTMLElement>('.tour-card')
+    let frame = 0, desired = 0, target = 0, time = 0, last = 0
+    // Let the browser finish a seek before requesting the most recent frame.
+    function seek() {
+      if (film && film.readyState >= 1 && !film.seeking && Math.abs(film.currentTime-desired) > .018)
+        film.currentTime = desired
+    }
+    function show(node: HTMLElement, opacity: number, transform = '', blur = 0) {
+      const visible = opacity > .01
+      node.style.visibility = visible ? 'visible' : 'hidden'
+      node.inert = opacity < .5
+      node.style.opacity = String(opacity)
+      node.style.transform = still ? '' : transform
+      node.style.filter = !still && blur > .1 ? 'blur(' + blur + 'px)' : ''
+    }
+    function render(t: number) {
+      desired = filmTime(t)
+      seek()
+      const section = still ? Math.round(t/9.8*(stops.length-1)) : t < 3.95 ? 0 : t < 6.15 ? 1 : t < 7.85 ? 2 : t < 9.08 ? 3 : 4
+      setChapter(section)
+      if (still) t = stops[section]
+      const h = Math.pow(ramp(t,.25,1.2),3)
+      show(hero, 1-ramp(t,.75,1.2), `translate(${-h*30}%,${h*45}%) scale(${1+h*.9})`, h*16)
+      const flight = (node: HTMLElement, a: number, b: number, initial: number) => {
+        const p = Math.pow(ramp(t,a,b),3)
+        const s = initial/(1-p*.94)
+        show(node, (a===0 ? 1 : ramp(t,a,a+.32))*(1-ramp(t,b-.26,b)),
+          `translateY(${(1-s)*8}vh) scale(${s})`, Math.max(0,s-3))
+      }
+      flight(brand,0,1.65,1)
+      flight(motto,1.45,3.48,.58)
+      const turn = ramp(t,3.34,4.16), leave = ramp(t,5.95,6.28)
+      show(wall,turn*(1-leave), `translateX(${(1-turn)*80-leave*90}%) perspective(900px) rotateY(-10deg)`, (1-turn+leave)*7)
+      const focus = ramp(t,3.93,4.3)
+      show(strength,focus*(1-leave),`translateX(${-leave*60}%) perspective(1000px) rotateY(12deg) scale(${.94+focus*.06})`,(1-focus+leave)*10)
+      const enter = ramp(t,6.15,6.55), exit = ramp(t,7.48,7.92)
+      show(plans,enter*(1-exit),`translateY(${5*(1-enter+exit)}%) scale(${1-exit*.4})`,(1-enter+exit)*8)
+      if (enter > 0 && exit < 1) tiles.forEach((tile, i) => {
+        const amount = ramp(t,6.15+i*.17,6.47+i*.17)
+        tile.style.opacity = String(amount)
+        tile.style.translate = '0 ' + (1-amount)*34 + 'px'
+        tile.inert = amount < .5
+      })
+      const rise = ramp(t,7.8,8.15), slide = ramp(t,8.86,9.3)
+      show(finish,rise*(1-slide),`scale(${1.25-.25*rise})`,(1-rise+slide)*10)
+      show(coach,slide,'',(1-slide)*10)
+      show(arrows,rise)
+    }
+    function tick(now: number) {
+      const dt = Math.min(60,now-last)
+      last = now
+      time += (target-time)*(1-Math.exp(-dt/85))
+      if (Math.abs(target-time) < .002 || still) time = target
+      render(time)
+      frame = time === target ? 0 : requestAnimationFrame(tick)
+    }
+    function read() {
+      target = 9.8 * ramp(scrollY,0,Math.max(1,document.documentElement.scrollHeight-innerHeight))
+      if (!frame) { last = performance.now()-16; frame = requestAnimationFrame(tick) }
+    }
+    read()
+    time = target
+    render(time)
+    window.addEventListener('scroll',read,{passive:true})
+    window.addEventListener('resize',read)
+    film?.addEventListener('loadedmetadata',seek)
+    film?.addEventListener('seeked',seek)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll',read)
+      window.removeEventListener('resize',read)
+      film?.removeEventListener('loadedmetadata',seek)
+      film?.removeEventListener('seeked',seek)
+    }
+  }, [still,failed])
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* Background */}
-        <div className="absolute inset-0 gradient-dark" />
-        <div className="absolute inset-0">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#00FF87]/10 rounded-full blur-3xl animate-pulse-slow" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#6C63FF]/10 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: '1s' }} />
+    <div className={'tour' + (still ? ' tour-still' : '')}>
+      <div className="tour-stage" ref={stage}>
+        {!still && !failed && <video src="/gym/tour.mp4" poster="/gym/floor.webp" muted playsInline
+          preload="auto" aria-hidden="true" onError={() => setFailed(true)}/>}
+        <div className="tour-shade"/>
+        <div className="tour-hero" data-scene>
+          <h1>Stronger<br/>starts<br/>here.</h1>
         </div>
-
-        <div className="relative z-10 max-w-5xl mx-auto px-4 text-center">
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-[#00FF87]/30 text-sm text-[#00FF87] mb-8"
-          >
-            <Zap className="w-4 h-4" />
-            AI-Powered Fitness for Students
-          </motion.div>
-
-          {/* Headline */}
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="font-display font-bold text-5xl sm:text-6xl lg:text-7xl text-white leading-tight mb-6"
-          >
-            Your Personal
-            <span className="block neon-text">AI Gym Trainer</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-lg text-gray-400 max-w-2xl mx-auto mb-10"
-          >
-            Build a weekly workout, plan meals on a student budget, and ask Gemini how to fit exercise into your schedule.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center"
-          >
-            <Link to="/chat">
-              <Button variant="neon" size="lg" className="gap-2">
-                Start Training <ArrowRight className="w-5 h-5" />
-              </Button>
-            </Link>
-            <Link to="/workout">
-              <Button variant="outline" size="lg" className="border-white/20 text-white hover:bg-white/10">
-                Generate Workout
-              </Button>
-            </Link>
-          </motion.div>
-
-          {/* Stats */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="mt-20 grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-2xl mx-auto"
-          >
-            {stats.map(({ value, label }) => (
-              <div key={label} className="text-center">
-                <div className="font-display font-bold text-3xl neon-text">{value}</div>
-                <div className="text-gray-500 text-sm mt-1">{label}</div>
-              </div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Quote Section */}
-      <section className="py-16 bg-muted/30">
-        <div className="max-w-3xl mx-auto px-4 text-center">
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-          >
-            <Star className="w-6 h-6 text-[#FFD93D] mx-auto mb-4" />
-            <blockquote className="font-display text-2xl font-medium text-foreground mb-4 leading-relaxed">
-              "{quote.text}"
-            </blockquote>
-            <cite className="text-muted-foreground">— {quote.author}</cite>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="py-24 max-w-7xl mx-auto px-4">
-        <div className="text-center mb-16">
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="font-display font-bold text-4xl text-foreground mb-4"
-          >
-            Everything You Need
-          </motion.h2>
-          <p className="text-muted-foreground text-lg">
-            A complete fitness ecosystem designed for the student lifestyle.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {features.map(({ icon: Icon, title, desc, color }, i) => (
-            <motion.div
-              key={title}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.05 }}
-              className="p-6 rounded-2xl border border-border bg-card hover:border-primary/40 card-hover group"
-            >
-              <div
-                className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
-                style={{ backgroundColor: `${color}20` }}
-              >
-                <Icon className="w-6 h-6" style={{ color }} />
-              </div>
-              <h3 className="font-display font-semibold text-foreground mb-2">{title}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">{desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Why FitAI */}
-      <section className="py-24 bg-muted/20">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-            >
-              <h2 className="font-display font-bold text-4xl text-foreground mb-6">
-                Built for Students,
-                <span className="neon-text block">By Science</span>
-              </h2>
-              <p className="text-muted-foreground leading-relaxed mb-8">
-                We understand the student hustle — limited time, tight budgets, small spaces.
-                FitAI generates workouts and diet plans that actually fit your lifestyle.
-              </p>
-              <div className="space-y-4">
-                {[
-                  { icon: Clock, text: 'Workouts from 15 to 90 minutes — you choose' },
-                  { icon: Shield, text: 'Safety-first AI recommendations' },
-                  { icon: TrendingUp, text: 'Progressive plans that grow with you' },
-                ].map(({ icon: Icon, text }) => (
-                  <div key={text} className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#00FF87]/20 flex items-center justify-center shrink-0">
-                      <Icon className="w-4 h-4 text-[#00FF87]" />
-                    </div>
-                    <span className="text-foreground text-sm">{text}</span>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="grid grid-cols-2 gap-4"
-            >
-              {[
-                { label: 'Days per week', value: '1–7', color: '#00FF87' },
-                { label: 'Exercise Guides', value: String(EXERCISES_LIBRARY.length), color: '#6C63FF' },
-                { label: 'Diet Templates', value: '7-Day', color: '#FF6B6B' },
-                { label: 'AI Coach', value: 'Chat', color: '#FFD93D' },
-              ].map(({ label, value, color }) => (
-                <div
-                  key={label}
-                  className="p-6 rounded-2xl border border-border bg-card text-center"
-                  style={{ borderColor: `${color}30` }}
-                >
-                  <div className="font-display font-bold text-3xl mb-2" style={{ color }}>{value}</div>
-                  <div className="text-muted-foreground text-xs">{label}</div>
-                </div>
-              ))}
-            </motion.div>
+        <div className="tour-sign" data-scene aria-hidden="true"><div>FitAI<small>Performance</small></div></div>
+        <div className="tour-sign" data-scene>Earn<br/>every rep.</div>
+        <div className="tour-wall" data-scene>Every<br/>rep.</div>
+        <section className="tour-zone tour-glass" data-scene>
+          <h2>Strength<br/>zone</h2>
+          <p>Find exercises by muscle group and difficulty, with sets and reps.</p>
+          <div className="tour-actions">
+            <Link className="gym-pill" to="/exercises">Explore</Link>
+            <Link className="gym-pill outline-pill" to="/chat">Ask AI Coach</Link>
           </div>
+        </section>
+        <section className="tour-plans" data-scene aria-label="Your fitness tools">
+          {cards.map(({title,to,label,detail}) => <Link className="tour-glass tour-card" to={to} key={to}>
+            <div className="tour-photo"/>
+            <div><h2>{title}</h2><p>{detail}</p></div>
+            <span className="gym-pill">{label}</span>
+          </Link>)}
+        </section>
+        <section className="tour-over" data-scene>
+          <h2>Outwork<br/>yesterday.</h2>
+          <Link className="gym-pill outline-pill" to="/schedule">Plan my week</Link>
+        </section>
+        <section className="tour-over" data-scene>
+          <p>Tell FitAI your goal and how much time you have.</p>
+          <h2>Meet your coach</h2>
+          <Link className="gym-pill" to="/chat">Start a chat</Link>
+        </section>
+        <div className="tour-arrows" data-scene>
+          <button aria-label="Previous slide" onClick={() => go(chapter === 4 ? 3 : 4)}><ChevronLeft/></button>
+          <button aria-label="Next slide" onClick={() => go(chapter === 4 ? 3 : 4)}><ChevronRight/></button>
+          <div aria-hidden="true"><i className={chapter===3?'current':''}/><i className={chapter===4?'current':''}/></div>
         </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-24 max-w-3xl mx-auto px-4 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-        >
-          <h2 className="font-display font-bold text-4xl text-foreground mb-6">
-            Ready to Transform?
-          </h2>
-          <p className="text-muted-foreground mb-8">
-            Start your fitness journey today. No gym membership required.
-          </p>
-          <Link to="/chat">
-            <Button variant="neon" size="lg">
-              Chat with FitAI <ArrowRight className="w-5 h-5" />
-            </Button>
-          </Link>
-        </motion.div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-border py-8">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md gradient-primary flex items-center justify-center">
-              <Zap className="w-3 h-3 text-gray-900" />
-            </div>
-            <span className="font-display font-semibold text-sm neon-text">FitAI</span>
-          </div>
-          <p className="text-muted-foreground text-xs">
-            © {new Date().getFullYear()} FitAI — AI-powered fitness for students. Powered by Gemini.
-          </p>
-        </div>
-      </footer>
+        <button className="tour-skip" aria-label={['Explore the gym','Fitness tools','Go to schedule slide','Meet your coach','Back to top'][chapter]} onClick={() => go((chapter+1)%stops.length)}>
+          <span>{['Explore the gym','Fitness tools','Plan my week','Meet your coach','Back to top'][chapter]}</span>
+          {chapter===4 ? <ArrowUp/> : <ArrowDown/>}
+        </button>
+      </div>
     </div>
   )
 }

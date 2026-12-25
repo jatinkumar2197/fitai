@@ -196,7 +196,7 @@ export default function ProgressPage() {
               <div key={day} className="flex-1 flex flex-col items-center gap-2">
                 <div className="flex-1 flex items-end w-full">
                   <motion.div
-                    className="w-full rounded-t-lg bg-[#6C63FF]/60"
+                    className="w-full rounded-t-lg bg-secondary/60"
                     initial={{ height: 0 }}
                     animate={{ height: w > 0 ? `${w * 40}px` : '4px' }}
                     transition={{ duration: 0.6, ease: 'easeOut' }}

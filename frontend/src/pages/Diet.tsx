@@ -147,9 +147,9 @@ export default function DietPage() {
                 { label: 'TDEE', value: `${nutrition.tdee} kcal`, desc: 'Total daily energy' },
                 { label: 'Target', value: `${nutrition.target_calories} kcal`, desc: 'Your daily goal' },
               ].map(({ label, value, desc }) => (
-                <Card key={label} className="p-4 text-center border-[#00FF87]/20">
+                <Card key={label} className="p-4 text-center border-primary/20">
                   <div className="text-xs text-muted-foreground mb-1">{desc}</div>
-                  <div className="font-display font-bold text-lg text-[#00FF87]">{value}</div>
+                  <div className="font-display font-bold text-lg text-[#934920] dark:text-primary">{value}</div>
                   <div className="text-xs font-medium text-foreground mt-1">{label}</div>
                 </Card>
               ))}

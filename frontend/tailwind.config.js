@@ -34,8 +34,8 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        neon: '#00FF87',
-        electric: '#6C63FF',
+        neon: '#e8b48a',
+        electric: '#a9572d',
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -43,8 +43,8 @@ export default {
         sm: 'calc(var(--radius) - 4px)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Space Grotesk', 'sans-serif'],
+        sans: ['Outfit', 'system-ui', 'sans-serif'],
+        display: ['Montserrat', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },
       animation: {
@@ -58,8 +58,8 @@ export default {
           '50%': { transform: 'translateY(-10px)' },
         },
         glow: {
-          '0%': { boxShadow: '0 0 5px #00FF87, 0 0 10px #00FF87' },
-          '100%': { boxShadow: '0 0 20px #00FF87, 0 0 40px #00FF87' },
+          '0%': { boxShadow: '0 0 5px #e8b48a, 0 0 10px #e8b48a' },
+          '100%': { boxShadow: '0 0 20px #e8b48a, 0 0 40px #e8b48a' },
         },
       },
     },

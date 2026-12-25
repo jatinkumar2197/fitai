@@ -7,13 +7,13 @@ export function CoachMark({ wide = false }: { wide?: boolean }) {
     <svg className={wide ? 'coach-wave' : 'coach-mark'} aria-hidden="true" viewBox={wide ? '-250 -52 500 104' : '-32 -32 64 64'}>
       <defs>
         <linearGradient id={id} x1="0" x2="1" y1="0" y2="0.75">
-          <stop stopColor="#50fbae"/><stop offset=".42" stopColor="#55e1f2"/>
-          <stop offset=".72" stopColor="#91a1ff"/><stop offset="1" stopColor="#c990ff"/>
+          <stop stopColor="#e39854"/><stop offset=".42" stopColor="#f1bf8d"/>
+          <stop offset=".72" stopColor="#ffc9a7"/><stop offset="1" stopColor="#de8267"/>
         </linearGradient>
         <linearGradient id={id+'waves'}>
-          <stop stopColor="#00ffad" stopOpacity="0"/><stop offset=".23" stopColor="#16e3a0"/>
-          <stop offset=".46" stopColor="#5edeff"/><stop offset=".7" stopColor="#9580fc"/>
-          <stop offset="1" stopColor="#ba82ff" stopOpacity="0"/>
+          <stop stopColor="#ffa25f" stopOpacity="0"/><stop offset=".23" stopColor="#e59857"/>
+          <stop offset=".46" stopColor="#ffc284"/><stop offset=".7" stopColor="#ff9e76"/>
+          <stop offset="1" stopColor="#ff8455" stopOpacity="0"/>
         </linearGradient>
       </defs>
       {wide && <g fill="none" stroke={'url(#'+id+'waves)'} strokeWidth=".8">

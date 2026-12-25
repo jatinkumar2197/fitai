@@ -100,11 +100,11 @@ export default function HabitsPage() {
         <Card className="p-4 mb-6">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium">Today's Progress</span>
-            <span className="text-sm font-bold text-[#00FF87]">{completedToday}/{habits.length}</span>
+            <span className="text-sm font-bold text-[#934920] dark:text-primary">{completedToday}/{habits.length}</span>
           </div>
           <ProgressBar value={completedToday} max={habits.length} />
           {completedToday === habits.length && habits.length > 0 && (
-            <p className="text-xs text-[#00FF87] mt-2">🎉 All habits completed today!</p>
+            <p className="text-xs text-[#934920] dark:text-primary mt-2">🎉 All habits completed today!</p>
           )}
         </Card>
       )}

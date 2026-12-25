@@ -1,5 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useLayoutEffect } from 'react'
 import Navbar from '@/components/layout/Navbar'
 import Landing from '@/pages/Landing'
 
@@ -7,28 +7,21 @@ import WorkoutPage from '@/pages/Workout'
 import DietPage from '@/pages/Diet'
 import BMIPage from '@/pages/BMI'
 import SchedulePage from '@/pages/Schedule'
-import { lazy, Suspense } from 'react'
 import ExercisesPage from '@/pages/Exercises'
 import WaterPage from '@/pages/Water'
 import HabitsPage from '@/pages/Habits'
-import { useTheme } from '@/hooks/useLocalStorage'
 
 const ChatPage = lazy(() => import('@/pages/Chat'))
 const ProgressPage = lazy(() => import('@/pages/Progress'))
 
 function AppShell() {
-  const { theme } = useTheme()
-
-  useEffect(() => {
-    const root = document.documentElement
-    if (theme === 'dark') root.classList.add('dark')
-    else root.classList.remove('dark')
-  }, [theme])
+  const { pathname } = useLocation()
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="pt-16">
+      <main className={pathname === '/' ? undefined : 'pt-16'}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/chat" element={<Suspense fallback={<p className="p-8">Loading coach…</p>}><ChatPage /></Suspense>} />

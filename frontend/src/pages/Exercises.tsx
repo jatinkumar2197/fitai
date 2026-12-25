@@ -57,7 +57,7 @@ export default function ExercisesPage() {
               onClick={() => setLevel(l)}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
                 level === l
-                  ? 'bg-[#00FF87] text-gray-900'
+                  ? 'bg-primary text-gray-900'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
               }`}
             >
@@ -74,7 +74,7 @@ export default function ExercisesPage() {
               onClick={() => setMuscle(m)}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
                 muscle === m
-                  ? 'bg-[#6C63FF] text-white'
+                  ? 'bg-secondary text-white'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
               }`}
             >
@@ -100,8 +100,8 @@ export default function ExercisesPage() {
               onClick={() => setExpanded(expanded === ex.name ? null : ex.name)}
             >
               <div className="flex items-start justify-between mb-2">
-                <div className="w-8 h-8 rounded-lg bg-[#00FF87]/10 flex items-center justify-center">
-                  <Dumbbell className="w-4 h-4 text-[#00FF87]" />
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Dumbbell className="w-4 h-4 text-[#934920] dark:text-primary" />
                 </div>
                 <Badge variant={levelVariant[ex.level]}>{ex.level}</Badge>
               </div>

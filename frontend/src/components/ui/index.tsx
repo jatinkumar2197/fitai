@@ -50,7 +50,7 @@ export function Button({
     default: 'bg-primary text-primary-foreground hover:bg-primary/90',
     outline: 'border border-border hover:bg-accent hover:text-accent-foreground',
     ghost: 'hover:bg-accent hover:text-accent-foreground',
-    neon: 'bg-[#00FF87] text-gray-900 hover:bg-[#00FF87]/90 font-semibold shadow-[0_0_15px_rgba(0,255,135,0.3)] hover:shadow-[0_0_25px_rgba(0,255,135,0.5)]',
+    neon: 'bg-primary text-primary-foreground hover:bg-primary/90 font-semibold shadow-sm',
     destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
   }
   const sizes = {
@@ -239,7 +239,7 @@ export function ProgressBar({
 export function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-8">
-      <h1 className="text-3xl font-display font-bold text-foreground">{title}</h1>
+      <h1 className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight uppercase text-foreground">{title}</h1>
       {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
     </div>
   )

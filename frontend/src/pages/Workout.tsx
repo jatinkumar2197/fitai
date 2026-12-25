@@ -68,7 +68,7 @@ export default function WorkoutPage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Dumbbell className="w-5 h-5 text-[#00FF87]" />
+              <Dumbbell className="w-5 h-5 text-[#934920] dark:text-primary" />
               Your Profile
             </CardTitle>
           </CardHeader>
