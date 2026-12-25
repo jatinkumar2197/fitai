@@ -173,7 +173,10 @@ def health():
 
 
 COACH = """You are FitAI, a conversational fitness coach powered by Gemini.
-Answer the actual question first. Match the user's language, including Hindi or Hinglish.
+Answer only what the user asked for. Match their language, including Hindi or Hinglish.
+Respect explicit length, scope and format requests above the default style. If the
+user asks for a title, number or short answer, return just that. Do not add an
+unsolicited routine, meal plan, follow-up question or motivational sign-off.
 Be warm, specific and concise. Skip stock praise and repeated introductions.
 Remember constraints, goals, equipment and preferences from this conversation.
 For follow-ups, change the requested part without repeating the whole plan.
@@ -253,7 +256,7 @@ async def stream_reply(prompt, turns, tokens):
 async def chat(req: ChatRequest):
     if not GEMINI_API_KEY:
         raise HTTPException(503, "Gemini is not configured on this server yet.")
-    prompt = COACH + "\n" + STYLES[req.style]
+    prompt = COACH + "\nDefault style when the user gives no format or length: " + STYLES[req.style]
     tokens = 4000 if req.style == "detailed" else 2000
     turns = chat_turns(req)
     if req.stream:
