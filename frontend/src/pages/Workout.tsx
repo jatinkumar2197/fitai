@@ -37,11 +37,9 @@ export default function WorkoutPage() {
     }
     setLoading(true)
     try {
-      const res = await api.generateWorkout(form)
-      const text = res.workout_plan.trim()
-      if (!text) throw new Error('No complete plan was returned. Please retry.')
+      const res = await api.generate(form)
       const notice = '## Sample plan\nAI could not complete your request. This general example is not personalized to your measurements or targets.\n\n'
-      setPlan(res.source === 'sample' ? notice + text : text)
+      setPlan(res.source === 'sample' ? notice + res.plan : res.plan)
     } catch (e: any) {
       setError(e.message || 'Failed to generate workout plan')
     } finally {

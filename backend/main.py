@@ -7,7 +7,10 @@ import httpx
 from dotenv import load_dotenv
 import asyncio
 from pydantic import Field
-from plans import MEALS, TRAINING, instructions, parse_days, sample_meals, sample_workout
+if __package__:
+    from .plans import MEALS, TRAINING, instructions, parse_days, sample_meals, sample_workout
+else:
+    from plans import MEALS, TRAINING, instructions, parse_days, sample_meals, sample_workout
 
 load_dotenv()
 
