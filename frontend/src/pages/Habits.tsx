@@ -58,7 +58,7 @@ export default function HabitsPage() {
     let streak = 0
     const d = new Date()
     while (true) {
-      const ds = d.toISOString().split('T')[0]
+      const ds = getTodayString(d)
       if (h.completedDates.includes(ds)) {
         streak++
         d.setDate(d.getDate() - 1)
@@ -73,7 +73,7 @@ export default function HabitsPage() {
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date()
       d.setDate(d.getDate() - (6 - i))
-      const ds = d.toISOString().split('T')[0]
+      const ds = getTodayString(d)
       return {
         day: d.toLocaleDateString('en', { weekday: 'short' }).slice(0, 1),
         done: h.completedDates.includes(ds),

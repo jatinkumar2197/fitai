@@ -36,7 +36,7 @@ export default function WaterPage() {
   const last7 = Array.from({ length: 7 }, (_, i) => {
     const d = new Date()
     d.setDate(d.getDate() - (6 - i))
-    const ds = d.toISOString().split('T')[0]
+    const ds = getTodayString(d)
     const log = logs.find(l => l.date === ds)
     return {
       day: d.toLocaleDateString('en', { weekday: 'short' }),

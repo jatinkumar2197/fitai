@@ -1,3 +1,4 @@
+import ProgressTransfer from '@/components/ProgressTransfer'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { BarChart3, Plus, TrendingUp, TrendingDown } from 'lucide-react'
@@ -14,7 +15,7 @@ import type { ProgressEntry, WorkoutLog } from '@/types'
 
 export default function ProgressPage() {
   const [entries, setEntries] = useLocalStorage<ProgressEntry[]>('fitai-progress', [])
-  const [workouts] = useLocalStorage<WorkoutLog[]>('fitai-workout-log', [])
+  const [workouts, setWorkouts] = useLocalStorage<WorkoutLog[]>('fitai-workout-log', [])
   const [weight, setWeight] = useState('')
   const [error, setError] = useState('')
 
@@ -32,7 +33,7 @@ export default function ProgressPage() {
   }
 
   const chartData = entries.slice(-30).map(e => ({
-    date: new Date(e.date).toLocaleDateString('en', { month: 'short', day: 'numeric' }),
+    date: new Date(e.date + 'T00:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }),
     weight: e.weight,
   }))
 
@@ -44,7 +45,7 @@ export default function ProgressPage() {
   const last7 = Array.from({ length: 7 }, (_, i) => {
     const d = new Date()
     d.setDate(d.getDate() - (6 - i))
-    const ds = d.toISOString().split('T')[0]
+    const ds = getTodayString(d)
     const count = workouts.filter(w => w.date === ds).length
     return {
       day: d.toLocaleDateString('en', { weekday: 'short' }),
@@ -84,7 +85,7 @@ export default function ProgressPage() {
             color: '#FFD93D',
           },
           {
-            label: 'This Week',
+            label: 'Last 7 Days',
             value: last7.reduce((s, d) => s + d.workouts, 0),
             sub: 'Sessions completed',
             icon: TrendingUp,
@@ -130,7 +131,7 @@ export default function ProgressPage() {
               {entries.slice(-5).reverse().map(e => (
                 <div key={e.date} className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
-                    {new Date(e.date).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
+                    {new Date(e.date + 'T00:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                   </span>
                   <span className="font-medium">{e.weight} kg</span>
                 </div>
@@ -208,6 +209,10 @@ export default function ProgressPage() {
           </div>
         </CardContent>
       </Card>
+      <ProgressTransfer entries={entries} workouts={workouts} merge={(weights, logs) => {
+        setEntries(weights)
+        setWorkouts(logs)
+      }} />
     </div>
   )
 }

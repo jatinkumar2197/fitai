@@ -24,8 +24,14 @@ export default function BMIPage() {
   const set = (k: string, v: string | number) => setForm(f => ({ ...f, [k]: v }))
 
   const calculate = async () => {
-    setLoading(true)
+    setResult(null)
     setError('')
+    if (!Number.isInteger(form.age) || form.age < 10 || form.age > 100 ||
+        !(form.weight >= 20 && form.weight <= 500 && form.height >= 100 && form.height <= 250)) {
+      setError('Enter age 10–100, weight 20–500 kg and height 100–250 cm.')
+      return
+    }
+    setLoading(true)
     try {
       const res = await api.calculateBMI(form)
       setResult(res)
@@ -80,7 +86,7 @@ export default function BMIPage() {
               value={form.age}
               min={10}
               max={100}
-              onChange={e => set('age', parseInt(e.target.value))}
+              onChange={e => set('age', Number(e.target.value))}
             />
             <Input
               label="Weight (kg)"
@@ -89,7 +95,7 @@ export default function BMIPage() {
               min={20}
               max={500}
               step={0.1}
-              onChange={e => set('weight', parseFloat(e.target.value))}
+              onChange={e => set('weight', Number(e.target.value))}
             />
             <Input
               label="Height (cm)"
@@ -98,10 +104,10 @@ export default function BMIPage() {
               min={100}
               max={250}
               step={0.1}
-              onChange={e => set('height', parseFloat(e.target.value))}
+              onChange={e => set('height', Number(e.target.value))}
             />
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
             <Button variant="neon" className="w-full" onClick={calculate} loading={loading}>
               Calculate BMI

@@ -28,11 +28,20 @@ export default function WorkoutPage() {
   const set = (k: string, v: string | number) => setForm(f => ({ ...f, [k]: v }))
 
   const generate = async () => {
-    setLoading(true)
+    setPlan('')
     setError('')
+    if (!Number.isInteger(form.age) || form.age < 10 || form.age > 100 ||
+        !(form.weight >= 20 && form.weight <= 500 && form.height >= 100 && form.height <= 250)) {
+      setError('Enter age 10–100, weight 20–500 kg and height 100–250 cm.')
+      return
+    }
+    setLoading(true)
     try {
       const res = await api.generateWorkout(form)
-      setPlan(res.workout_plan)
+      const text = res.workout_plan.trim()
+      if (!text) throw new Error('No complete plan was returned. Please retry.')
+      const notice = '## Sample plan\nAI could not complete your request. This general example is not personalized to your measurements or targets.\n\n'
+      setPlan(res.source === 'sample' ? notice + text : text)
     } catch (e: any) {
       setError(e.message || 'Failed to generate workout plan')
     } finally {
@@ -46,6 +55,7 @@ export default function WorkoutPage() {
     a.href = URL.createObjectURL(blob)
     a.download = 'fitai-workout-plan.txt'
     a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
 
   return (
@@ -90,7 +100,7 @@ export default function WorkoutPage() {
             <Select
               label="Days per Week"
               value={form.available_days.toString()}
-              onChange={e => set('available_days', parseInt(e.target.value))}
+              onChange={e => set('available_days', Number(e.target.value))}
               options={[1,2,3,4,5,6,7].map(d => ({ value: d.toString(), label: `${d} day${d > 1 ? 's' : ''}` }))}
             />
             <Select
@@ -108,23 +118,23 @@ export default function WorkoutPage() {
             <Select
               label="Session Duration"
               value={form.workout_duration.toString()}
-              onChange={e => set('workout_duration', parseInt(e.target.value))}
+              onChange={e => set('workout_duration', Number(e.target.value))}
               options={[15,20,30,45,60,75,90].map(d => ({ value: d.toString(), label: `${d} minutes` }))}
             />
             <div className="grid grid-cols-3 gap-3">
-              <Input label="Age" type="number" value={form.age} min={10} max={80} onChange={e => set('age', parseInt(e.target.value))} />
-              <Input label="Weight (kg)" type="number" value={form.weight} min={30} max={300} onChange={e => set('weight', parseFloat(e.target.value))} />
-              <Input label="Height (cm)" type="number" value={form.height} min={100} max={250} onChange={e => set('height', parseFloat(e.target.value))} />
+              <Input label="Age" type="number" value={form.age} min={10} max={100} onChange={e => set('age', Number(e.target.value))} />
+              <Input label="Weight (kg)" type="number" value={form.weight} min={20} max={500} onChange={e => set('weight', Number(e.target.value))} />
+              <Input label="Height (cm)" type="number" value={form.height} min={100} max={250} onChange={e => set('height', Number(e.target.value))} />
             </div>
             <Textarea
               label="Health Conditions (optional)"
               placeholder="Back pain, knee injury..."
-              value={form.health_conditions}
+              maxLength={500} value={form.health_conditions}
               onChange={e => set('health_conditions', e.target.value)}
               rows={2}
             />
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
             <Button variant="neon" className="w-full" onClick={generate} loading={loading}>
               {loading ? 'Generating Plan...' : 'Generate Workout Plan'}
@@ -141,7 +151,7 @@ export default function WorkoutPage() {
             </div>
           )}
 
-          {!loading && !plan && (
+          {!loading && !plan && !error && (
             <div className="h-96 flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-border">
               <Dumbbell className="w-12 h-12 text-muted-foreground" />
               <div className="text-center">

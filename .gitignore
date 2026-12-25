@@ -4,3 +4,8 @@ node_modules/
 dist/
 .env
 .vscode/
+
+.env.*
+!.env.example
+.venv/
+*.pyc

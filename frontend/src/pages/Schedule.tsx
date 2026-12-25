@@ -7,7 +7,7 @@ import {
   Input, Select, Textarea, SectionHeader, EmptyState, Badge
 } from '@/components/ui'
 import { DAYS_OF_WEEK, getTodayString } from '@/lib/utils'
-import type { ScheduledWorkout } from '@/types'
+import type { ScheduledWorkout, WorkoutLog } from '@/types'
 
 const WORKOUT_TYPES = [
   'Push (Chest/Shoulders/Triceps)',
@@ -50,6 +50,15 @@ export default function SchedulePage() {
   const remove = (id: string) => setSchedule(prev => prev.filter(s => s.id !== id))
 
   const today = new Date().getDay()
+  const [logs, setLogs] = useLocalStorage<WorkoutLog[]>('fitai-workout-log', [])
+  const date = getTodayString()
+  const logId = (id: string) => date + '-' + id
+  const completed = (id: string) => logs.some(log => log.id === logId(id))
+  function toggle(w: ScheduledWorkout) {
+    const id = logId(w.id)
+    if (completed(w.id)) setLogs(prev => prev.filter(log => log.id !== id))
+    else setLogs(prev => [...prev, { id, date, type: w.type, duration: w.duration, exercises: [], calories: 0 }])
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -174,9 +183,15 @@ export default function SchedulePage() {
                             </div>
                             {w.notes && <div className="text-xs text-muted-foreground mt-1">{w.notes}</div>}
                           </div>
+                          <button type="button" aria-pressed={completed(w.id)}
+                            className="ml-auto text-xs font-semibold p-2 text-foreground rounded-lg border border-border"
+                            onClick={() => toggle(w)}>
+                            {completed(w.id) ? 'Undo today' : 'Log today'}
+                          </button>
                           <button
+                            aria-label={'Remove ' + w.type}
                             onClick={() => remove(w.id)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg hover:bg-destructive/20 text-muted-foreground hover:text-destructive"
+                            className="opacity-70 hover:opacity-100 transition-opacity p-1.5 rounded-lg hover:bg-destructive/20 text-muted-foreground hover:text-destructive"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

@@ -28,11 +28,21 @@ export default function DietPage() {
   const set = (k: string, v: string | number) => setForm(f => ({ ...f, [k]: v }))
 
   const generate = async () => {
-    setLoading(true)
+    setPlan('')
+    setNutrition(null)
     setError('')
+    if (!Number.isInteger(form.age) || form.age < 10 || form.age > 100 ||
+        !(form.weight >= 20 && form.weight <= 500 && form.height >= 100 && form.height <= 250)) {
+      setError('Enter age 10–100, weight 20–500 kg and height 100–250 cm.')
+      return
+    }
+    setLoading(true)
     try {
       const res = await api.generateDiet(form)
-      setPlan(res.diet_plan)
+      const text = res.diet_plan.trim()
+      if (!text) throw new Error('No complete plan was returned. Please retry.')
+      const notice = '## Sample plan\nAI could not complete your request. This general example is not personalized to your measurements or targets.\n\n'
+      setPlan(res.source === 'sample' ? notice + text : text)
       setNutrition(res.nutrition_profile as { bmr: number; tdee: number; target_calories: number })
     } catch (e: any) {
       setError(e.message || 'Failed to generate diet plan')
@@ -47,6 +57,7 @@ export default function DietPage() {
     a.href = URL.createObjectURL(blob)
     a.download = 'fitai-diet-plan.txt'
     a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
 
   return (
@@ -76,9 +87,9 @@ export default function DietPage() {
               ]}
             />
             <div className="grid grid-cols-3 gap-3">
-              <Input label="Age" type="number" value={form.age} min={10} max={100} onChange={e => set('age', parseInt(e.target.value))} />
-              <Input label="Weight (kg)" type="number" value={form.weight} onChange={e => set('weight', parseFloat(e.target.value))} />
-              <Input label="Height (cm)" type="number" value={form.height} onChange={e => set('height', parseFloat(e.target.value))} />
+              <Input label="Age" type="number" value={form.age} min={10} max={100} onChange={e => set('age', Number(e.target.value))} />
+              <Input label="Weight (kg)" type="number" value={form.weight} onChange={e => set('weight', Number(e.target.value))} />
+              <Input label="Height (cm)" type="number" value={form.height} onChange={e => set('height', Number(e.target.value))} />
             </div>
             <Select
               label="Activity Level"
@@ -105,19 +116,19 @@ export default function DietPage() {
             <Textarea
               label="Dietary Restrictions"
               placeholder="Vegetarian, vegan, halal..."
-              value={form.dietary_restrictions}
+              maxLength={500} value={form.dietary_restrictions}
               onChange={e => set('dietary_restrictions', e.target.value)}
               rows={2}
             />
             <Textarea
               label="Allergies"
               placeholder="Nuts, dairy, gluten..."
-              value={form.allergies}
+              maxLength={500} value={form.allergies}
               onChange={e => set('allergies', e.target.value)}
               rows={2}
             />
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
             <Button variant="neon" className="w-full" onClick={generate} loading={loading}>
               {loading ? 'Generating Plan...' : 'Generate 7-Day Meal Plan'}
@@ -154,7 +165,7 @@ export default function DietPage() {
             </div>
           )}
 
-          {!loading && !plan && (
+          {!loading && !plan && !error && (
             <div className="h-96 flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-border">
               <Utensils className="w-12 h-12 text-muted-foreground" />
               <div className="text-center">

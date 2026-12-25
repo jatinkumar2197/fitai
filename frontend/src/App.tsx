@@ -7,11 +7,13 @@ import WorkoutPage from '@/pages/Workout'
 import DietPage from '@/pages/Diet'
 import BMIPage from '@/pages/BMI'
 import SchedulePage from '@/pages/Schedule'
-import ProgressPage from '@/pages/Progress'
+import { lazy, Suspense } from 'react'
 import ExercisesPage from '@/pages/Exercises'
 import WaterPage from '@/pages/Water'
 import HabitsPage from '@/pages/Habits'
 import { useTheme } from '@/hooks/useLocalStorage'
+
+const ProgressPage = lazy(() => import('@/pages/Progress'))
 
 function AppShell() {
   const { theme } = useTheme()
@@ -33,7 +35,7 @@ function AppShell() {
           <Route path="/diet" element={<DietPage />} />
           <Route path="/bmi" element={<BMIPage />} />
           <Route path="/schedule" element={<SchedulePage />} />
-          <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/progress" element={<Suspense fallback={<p className="p-8">Loading progress…</p>}><ProgressPage /></Suspense>} />
           <Route path="/exercises" element={<ExercisesPage />} />
           <Route path="/water" element={<WaterPage />} />
           <Route path="/habits" element={<HabitsPage />} />

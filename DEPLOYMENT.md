@@ -1,159 +1,20 @@
-# FitAI Deployment Guide
+# FitAI deployment
 
-## Backend → Render
+## Render
 
-### Step 1: Push to GitHub
+1. Connect the GitHub repository and choose the `backend` root directory.
+2. Use Python 3.12, build with `pip install -r requirements.txt` and start with `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+3. In Environment, set `OPENROUTER_API_KEY` to a new key from [OpenRouter](https://openrouter.ai/settings/keys). Keep the key on the server. Revoke any previously exposed keys. The optional `OPENROUTER_MODEL` defaults to `openrouter/free`.
+4. Deploy and check `/health` for version 1.1.0. The `ai_configured` field checks key presence only. Confirm that chat replies and that both planners produce complete output with `source` set to `ai`.
 
-```bash
-git init
-git add .
-git commit -m "Initial FitAI commit"
-git remote add origin https://github.com/YOUR_USERNAME/fitai.git
-git push -u origin main
-```
+## Vercel
 
-### Step 2: Create Render Web Service
+1. Choose Vite with root directory `frontend`, build command `npm run build` and output directory `dist`.
+2. Set `VITE_API_URL` to the HTTPS origin of the backend, without an `/api` suffix. Redeploy after changing it.
+3. Check direct visits and refreshes on `/chat`, `/workout`, `/diet`, `/bmi`, `/schedule`, `/progress`, `/exercises`, `/water` and `/habits`. The rewrite in `frontend/vercel.json` serves the React app for client routes.
 
-1. Go to [render.com](https://render.com) → **New → Web Service**
-2. Connect your GitHub repo
-3. Configure:
+## Functional checks
 
-| Setting | Value |
-|---------|-------|
-| **Name** | fitai-backend |
-| **Root Directory** | `backend` |
-| **Runtime** | Python 3 |
-| **Build Command** | `pip install -r requirements.txt` |
-| **Start Command** | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
-| **Instance Type** | Free |
-
-### Step 3: Add Environment Variable
-
-In Render dashboard → **Environment** tab:
-
-```
-GEMINI_API_KEY = your_actual_api_key_here
-```
-
-### Step 4: Deploy
-
-Click **Create Web Service**. Render will build and deploy automatically.
-
-Your backend URL will be: `https://fitai-backend.onrender.com`
-
-> **Note:** Free Render instances spin down after 15 minutes of inactivity. First request after sleep may take 30–60 seconds.
-
----
-
-## Frontend → Vercel
-
-### Step 1: Install Vercel CLI (optional)
-
-```bash
-npm i -g vercel
-```
-
-### Step 2: Deploy via Vercel Dashboard
-
-1. Go to [vercel.com](https://vercel.com) → **New Project**
-2. Import your GitHub repository
-3. Configure:
-
-| Setting | Value |
-|---------|-------|
-| **Root Directory** | `frontend` |
-| **Framework Preset** | Vite |
-| **Build Command** | `npm run build` |
-| **Output Directory** | `dist` |
-
-### Step 3: Add Environment Variable
-
-In Vercel → **Settings → Environment Variables**:
-
-```
-VITE_API_URL = https://fitai-backend.onrender.com
-```
-
-### Step 4: Deploy
-
-Click **Deploy**. Vercel builds and deploys automatically.
-
-Your frontend URL will be: `https://fitai.vercel.app`
-
----
-
-## Deploy via CLI
-
-### Backend (Render)
-
-```bash
-# Install render CLI
-# Or use the render.yaml file approach
-```
-
-Create `backend/render.yaml`:
-
-```yaml
-services:
-  - type: web
-    name: fitai-backend
-    runtime: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
-    envVars:
-      - key: GEMINI_API_KEY
-        sync: false
-```
-
-### Frontend (Vercel CLI)
-
-```bash
-cd frontend
-vercel --prod
-# Follow prompts, set VITE_API_URL when asked
-```
-
----
-
-## Update CORS for Production
-
-The backend already allows all origins (`allow_origins=["*"]`). For production security, restrict to your Vercel domain:
-
-In `backend/main.py`, change:
-
-```python
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["https://your-fitai.vercel.app"],
-    ...
-)
-```
-
----
-
-## Verify Deployment
-
-After deploying, test all endpoints:
-
-```bash
-# Health check
-curl https://fitai-backend.onrender.com/health
-
-# BMI calculation (no API key needed)
-curl -X POST https://fitai-backend.onrender.com/api/bmi \
-  -H "Content-Type: application/json" \
-  -d '{"weight": 70, "height": 175, "age": 22, "gender": "male"}'
-```
-
----
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| Backend returns 500 | Check `GEMINI_API_KEY` is set correctly in Render env vars |
-| CORS error in browser | Verify `VITE_API_URL` matches your Render backend URL exactly |
-| Frontend shows blank page | Check Vercel build logs; ensure `dist` is the output dir |
-| Render sleeps too long | Upgrade to a paid Render plan, or use a cron job to ping `/health` every 10 min |
-| Gemini API error | Ensure your API key is valid at [aistudio.google.com](https://aistudio.google.com) |
+- Test the default three-day workout and seven-day meal plan. Check the day count and the final section. A labeled sample means the AI response was unavailable or incomplete.
+- Add a schedule entry and select **Log today**. Verify one more workout on Progress. Use **Undo today** on Schedule to reverse it.
+- Transfer weigh-ins and completed workouts via **Export progress** and **Import progress**. Keep the JSON file private. Imports preserve existing records. Other browser data, including chat, is excluded.

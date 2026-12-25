@@ -6,22 +6,22 @@ import {
   TrendingUp, Shield, Clock
 } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { getTodayQuote } from '@/lib/utils'
+import { getTodayQuote, EXERCISES_LIBRARY } from '@/lib/utils'
 
 const features = [
-  { icon: MessageSquare, title: 'AI Coach Chat', desc: 'Get personalized fitness advice powered by Gemini AI.', color: '#6C63FF' },
+  { icon: MessageSquare, title: 'AI Coach Chat', desc: 'Get personalized fitness advice powered by OpenRouter.', color: '#6C63FF' },
   { icon: Dumbbell, title: 'Workout Generator', desc: 'Custom workout plans based on your goals and equipment.', color: '#00FF87' },
   { icon: Utensils, title: 'Diet Planner', desc: '7-day personalized meal plans for student budgets.', color: '#FF6B6B' },
   { icon: Calculator, title: 'BMI Calculator', desc: 'Comprehensive body analysis with recommendations.', color: '#FFD93D' },
   { icon: BarChart3, title: 'Progress Dashboard', desc: 'Track your fitness journey with beautiful charts.', color: '#4ECDC4' },
   { icon: Droplets, title: 'Water Tracker', desc: 'Stay hydrated with daily water intake monitoring.', color: '#45B7D1' },
   { icon: CheckSquare, title: 'Habit Tracker', desc: 'Build consistent fitness habits day by day.', color: '#96CEB4' },
-  { icon: TrendingUp, title: 'Achievement Badges', desc: 'Earn rewards as you hit your fitness milestones.', color: '#FFEAA7' },
+  { icon: TrendingUp, title: 'Workout Schedule', desc: 'Plan your week and log completed sessions.', color: '#FFEAA7' },
 ]
 
 const stats = [
-  { value: '50+', label: 'Exercise Library' },
-  { value: 'AI', label: 'Gemini Powered' },
+  { value: String(EXERCISES_LIBRARY.length), label: 'Exercise Library' },
+  { value: 'AI', label: 'Via OpenRouter' },
   { value: '7-Day', label: 'Diet Plans' },
   { value: '100%', label: 'Free to Use' },
 ]
@@ -68,7 +68,7 @@ export default function Landing() {
             transition={{ delay: 0.2 }}
             className="text-lg text-gray-400 max-w-2xl mx-auto mb-10"
           >
-            FitAI combines the power of Google Gemini AI with science-backed fitness principles
+            FitAI combines the power of OpenRouter with science-backed fitness principles
             to create workouts, diet plans, and coaching tailored specifically for students.
           </motion.p>
 
@@ -203,10 +203,10 @@ export default function Landing() {
               className="grid grid-cols-2 gap-4"
             >
               {[
-                { label: 'Workouts Created', value: '∞', color: '#00FF87' },
-                { label: 'Exercise Guides', value: '50+', color: '#6C63FF' },
+                { label: 'Days per week', value: '1–7', color: '#00FF87' },
+                { label: 'Exercise Guides', value: String(EXERCISES_LIBRARY.length), color: '#6C63FF' },
                 { label: 'Diet Templates', value: '7-Day', color: '#FF6B6B' },
-                { label: 'AI Accuracy', value: 'Gemini', color: '#FFD93D' },
+                { label: 'AI Coach', value: 'Chat', color: '#FFD93D' },
               ].map(({ label, value, color }) => (
                 <div
                   key={label}
@@ -253,7 +253,7 @@ export default function Landing() {
             <span className="font-display font-semibold text-sm neon-text">FitAI</span>
           </div>
           <p className="text-muted-foreground text-xs">
-            © 2024 FitAI — AI-powered fitness for students. Powered by Google Gemini.
+            © {new Date().getFullYear()} FitAI — AI-powered fitness for students. Powered by OpenRouter.
           </p>
         </div>
       </footer>

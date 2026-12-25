@@ -5,7 +5,7 @@ import { Input, Card, SectionHeader, Badge } from '@/components/ui'
 import { EXERCISES_LIBRARY } from '@/lib/utils'
 
 const LEVELS = ['All', 'Beginner', 'Intermediate', 'Advanced']
-const MUSCLES = ['All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Glutes', 'Core', 'Full Body', 'Cardio']
+const MUSCLES = ['All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Calves', 'Glutes', 'Core', 'Full Body', 'Cardio']
 
 const levelVariant: Record<string, 'success' | 'warning' | 'error'> = {
   Beginner: 'success',
@@ -93,7 +93,7 @@ export default function ExercisesPage() {
             key={ex.name}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.03 }}
+            transition={{ delay: Math.min(i, 8) * 0.03 }}
           >
             <Card
               className="p-4 cursor-pointer card-hover"

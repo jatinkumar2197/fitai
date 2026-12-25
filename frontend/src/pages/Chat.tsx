@@ -78,7 +78,7 @@ export default function ChatPage() {
     setLoading(true)
 
     try {
-      const history = newMessages.slice(-10).map(m => ({ role: m.role, content: m.content }))
+      const history = messages.slice(-6).map(m => ({ role: m.role, content: m.content }))
       const res = await api.chat(text.trim(), history, profile || undefined)
       const aiMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
@@ -91,7 +91,7 @@ export default function ChatPage() {
       const errMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: '⚠️ Unable to connect to FitAI. Please check your API configuration.',
+        content: 'AI Coach is unavailable right now. Please try again later.',
         timestamp: new Date(),
       }
       setMessages([...newMessages, errMsg])
@@ -112,7 +112,7 @@ export default function ChatPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="font-display font-bold text-2xl text-foreground">AI Fitness Coach</h1>
-          <p className="text-muted-foreground text-sm">Powered by Google Gemini</p>
+          <p className="text-muted-foreground text-sm">Powered by OpenRouter</p>
         </div>
         {messages.length > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setMessages([])}>
@@ -179,7 +179,7 @@ export default function ChatPage() {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about workouts, nutrition, recovery..."
+              maxLength={3000} placeholder="Ask about workouts, nutrition, recovery..."
               rows={1}
               className="flex-1 resize-none px-4 py-2.5 rounded-xl border border-input bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring max-h-32"
               style={{ minHeight: '42px' }}

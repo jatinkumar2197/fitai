@@ -5,97 +5,114 @@ from typing import Optional, List
 import os
 import httpx
 from dotenv import load_dotenv
-import math
+import asyncio
+from pydantic import Field
+from plans import MEALS, TRAINING, instructions, parse_days, sample_meals, sample_workout
 
 load_dotenv()
 
-app = FastAPI(title="FitAI Backend", version="1.0.0")
+app = FastAPI(title="FitAI Backend", version="1.1.0")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODEL = "openrouter/free"
+MODEL = os.getenv("OPENROUTER_MODEL") or "openrouter/free"
 
 
-async def call_ai(system_prompt: str, user_message: str) -> str:
+class AIUnavailable(Exception):
+    pass
+
+
+async def call_ai(system_prompt: str, user_message: str, *, tokens=1800) -> str:
     if not OPENROUTER_API_KEY:
-        raise HTTPException(status_code=500, detail="OPENROUTER_API_KEY not configured")
-
-    headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost:5173",
-        "X-Title": "FitAI",
-    }
-
+        raise AIUnavailable
+    headers = {"Authorization": f"Bearer {OPENROUTER_API_KEY}", "X-Title": "FitAI"}
     body = {
         "model": MODEL,
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_message},
         ],
-        "max_tokens": 1500,
+        "max_tokens": tokens,
     }
+    try:
+        async with httpx.AsyncClient(timeout=40.0) as client:
+            result = await client.post(OPENROUTER_URL, headers=headers, json=body)
+            result.raise_for_status()
+            choice = result.json()["choices"][0]
+            content = choice["message"]["content"]
+            if choice.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
+                raise AIUnavailable
+            return content.strip()
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+        raise AIUnavailable from exc
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        response = await client.post(OPENROUTER_URL, headers=headers, json=body)
-        if response.status_code != 200:
-            raise HTTPException(status_code=500, detail=f"OpenRouter error: {response.text}")
-        data = response.json()
-        return data["choices"][0]["message"]["content"]
+
+async def weekly_plan(prompt, profile, count, fields, sample):
+    async def attempt():
+        raw = await call_ai(prompt + " " + instructions(count, fields), profile, tokens=5000)
+        return parse_days(raw, count, fields)
+
+    # Retry bad or incomplete output within one overall deadline.
+    for timeout in (32, 16):
+        try:
+            return await asyncio.wait_for(attempt(), timeout), "ai"
+        except (AIUnavailable, asyncio.TimeoutError):
+            break
+        except ValueError:
+            continue
+    if sample is None:
+        raise HTTPException(503, "No complete plan matched your constraints. Please try again later.")
+    return sample(), "sample"
 
 
-# ── Request Models ──────────────────────────────────────────────────────────────
+class Measurements(BaseModel):
+    age: int = Field(ge=10, le=100)
+    weight: float = Field(ge=20, le=500, allow_inf_nan=False)
+    height: float = Field(ge=100, le=250, allow_inf_nan=False)
+
 
 class ChatRequest(BaseModel):
-    message: str
-    history: Optional[List[dict]] = []
+    message: str = Field(min_length=1, max_length=3000)
+    history: Optional[List[dict]] = Field(default_factory=list, max_length=10)
     user_profile: Optional[dict] = None
 
-class WorkoutRequest(BaseModel):
+
+class WorkoutRequest(Measurements):
     fitness_goal: str
     fitness_level: str
-    available_days: int
+    available_days: int = Field(ge=1, le=7)
     equipment: str
-    age: int
-    weight: float
-    height: float
-    health_conditions: Optional[str] = ""
-    workout_duration: int = 45
+    health_conditions: Optional[str] = Field("", max_length=500)
+    workout_duration: int = Field(45, ge=15, le=90)
 
-class DietRequest(BaseModel):
-    age: int
-    weight: float
-    height: float
+
+class DietRequest(Measurements):
     gender: str
     activity_level: str
     diet_goal: str
-    dietary_restrictions: Optional[str] = ""
-    allergies: Optional[str] = ""
+    dietary_restrictions: Optional[str] = Field("", max_length=500)
+    allergies: Optional[str] = Field("", max_length=500)
 
-class BMIRequest(BaseModel):
-    weight: float
-    height: float
-    age: int
+
+class BMIRequest(Measurements):
     gender: str
 
 
-# ── Endpoints ───────────────────────────────────────────────────────────────────
-
 @app.get("/")
 def root():
-    return {"status": "FitAI API is running", "version": "1.0.0"}
+    return {"status": "FitAI API is running", "version": app.version}
 
 @app.get("/health")
 def health():
-    return {"status": "healthy"}
+    return {"status": "healthy", "version": app.version, "ai_configured": bool(OPENROUTER_API_KEY)}
 
 
 @app.post("/api/chat")
@@ -131,34 +148,19 @@ Never recommend anything potentially dangerous. Always suggest consulting a doct
     try:
         reply = await call_ai(system_prompt, full_message)
         return {"response": reply, "status": "success"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except AIUnavailable:
+        raise HTTPException(503, "AI Coach is temporarily unavailable. Please try again later.")
 
 
 @app.post("/api/workout")
 async def generate_workout(req: WorkoutRequest):
-    system_prompt = "You are an expert personal trainer. Create detailed, safe, and effective workout plans."
-
-    user_message = f"""Create a detailed, personalized weekly workout plan for a student with these parameters:
-
-Fitness Goal: {req.fitness_goal}
-Fitness Level: {req.fitness_level}
-Available Days per Week: {req.available_days}
-Equipment Available: {req.equipment}
-Age: {req.age} years
-Weight: {req.weight} kg
-Height: {req.height} cm
-Health Conditions: {req.health_conditions or 'None'}
-Preferred workout duration: {req.workout_duration} minutes
-
-Generate a complete {req.available_days}-day workout plan with exercises, sets, reps, and rest times.
-Format with clear headings for each day. Include warm-up and cool-down. Add form tips."""
-
-    try:
-        plan = await call_ai(system_prompt, user_message)
-        return {"workout_plan": plan, "status": "success"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    prompt = ("Create a weekly student workout. Include exercise names, sets and reps or times, "
+              "rest intervals and form cues. Use only available equipment. Include recovery days as needed.")
+    sample = None
+    if not (req.health_conditions or "").strip() and req.age >= 18:
+        sample = lambda: sample_workout(req.available_days, req.workout_duration, req.fitness_goal)
+    plan, source = await weekly_plan(prompt, req.model_dump_json(), req.available_days, TRAINING, sample)
+    return {"workout_plan": plan, "source": source, "status": "success"}
 
 
 @app.post("/api/diet")
@@ -184,35 +186,24 @@ async def generate_diet(req: DietRequest):
     else:
         target_calories = tdee
 
-    system_prompt = "You are an expert nutritionist. Create practical, affordable meal plans for students."
-
-    user_message = f"""Create a detailed 7-day meal plan for a student:
-
-Age: {req.age}, Gender: {req.gender}
-Weight: {req.weight} kg, Height: {req.height} cm
-Activity Level: {req.activity_level}
-Diet Goal: {req.diet_goal}
-Dietary Restrictions: {req.dietary_restrictions or 'None'}
-Allergies: {req.allergies or 'None'}
-Target Daily Calories: {target_calories:.0f} calories
-
-Create a complete 7-day meal plan with breakfast, lunch, dinner and snacks.
-Make meals affordable and easy to prepare for students.
-Include a grocery list and meal prep tips."""
-
-    try:
-        plan = await call_ai(system_prompt, user_message)
-        return {
-            "diet_plan": plan,
-            "nutrition_profile": {
-                "bmr": round(bmr),
-                "tdee": round(tdee),
-                "target_calories": round(target_calories),
-            },
-            "status": "success",
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    prompt = (f"Create an affordable, varied student meal plan for about {round(target_calories)} kcal "
+              "per day. Include portions in each meal. Exclude allergens and respect dietary restrictions.")
+    sample = None
+    if not (req.allergies or "").strip() and (req.dietary_restrictions or "").strip().lower() in {
+        "", "vegan", "vegetarian"
+    } and req.age >= 18:
+        sample = sample_meals
+    plan, source = await weekly_plan(prompt, req.model_dump_json(), 7, MEALS, sample)
+    return {
+        "diet_plan": plan,
+        "source": source,
+        "nutrition_profile": {
+            "bmr": round(bmr),
+            "tdee": round(tdee),
+            "target_calories": round(target_calories),
+        },
+        "status": "success",
+    }
 
 
 @app.post("/api/bmi")

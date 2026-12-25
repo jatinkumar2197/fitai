@@ -268,27 +268,18 @@ export function EmptyState({
 
 // Markdown Renderer (simple)
 export function MarkdownContent({ content, className }: { content: string; className?: string }) {
+  // Model text is untrusted. Render only supported headings and inline emphasis.
   return (
-    <div
-      className={cn('prose-fit', className)}
-      dangerouslySetInnerHTML={{
-        __html: content
-          .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-          .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-          .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\*(.+?)\*/g, '<em>$1</em>')
-          .replace(/`(.+?)`/g, '<code>$1</code>')
-          .replace(/^\| (.+) \|$/gm, (_, row) => {
-            const cells = row.split(' | ').map((c: string) => `<td>${c.trim()}</td>`).join('')
-            return `<tr>${cells}</tr>`
-          })
-          .replace(/(<tr>.*<\/tr>\n?)+/gs, match => `<table>${match}</table>`)
-          .replace(/^- (.+)$/gm, '<li>$1</li>')
-          .replace(/(<li>.*<\/li>\n?)+/gs, match => `<ul>${match}</ul>`)
-          .replace(/\n\n/g, '</p><p>')
-          .replace(/^(?!<[a-z])(.+)$/gm, '<p>$1</p>'),
-      }}
-    />
+    <div className={cn('prose-fit break-words', className)}>
+      {content.split('\n').map((line, index) => {
+        if (line.startsWith('## ')) return <h2 key={index}>{line.slice(3)}</h2>
+        if (line.startsWith('# ')) return <h1 key={index}>{line.slice(2)}</h1>
+        if (!line.trim()) return null
+        const parts = line.replace(/^- /, '• ').split('**')
+        return <p key={index}>{parts.map((part, i) =>
+          i % 2 ? <strong key={i}>{part}</strong> : part
+        )}</p>
+      })}
+    </div>
   )
 }
